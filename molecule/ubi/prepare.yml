@@ -35,7 +35,7 @@
           - tmux
           - git
         state: present
-      ignore_errors: true  # UBI repos may not include every package - capture which are missing rather than abort
+      failed_when: false  # UBI repos may not include every package - capture which are missing rather than abort
 
     - name: Create directories that minimal images lack (UBI also stubs audit/aide dirs since those packages are subscription-gated)
       ansible.builtin.file:

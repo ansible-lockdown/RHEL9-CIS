@@ -1,34 +1,36 @@
 ---
 
-- name: "1.1.2.2.1 | AUDIT | Ensure /dev/shm is a separate partition"
+- name: "1.1.2.2.1 | AUDIT | Ensure /dev/shm is tmpfs or a separate partition"
   when: rhel9cis_rule_1_1_2_2_1
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
     - mounts
     - rule_1.1.2.2.1
     - NIST800-53R5_CM-7
   vars:
-    warn_control_id: "1.1.2.2.1"
     required_mount: "/dev/shm"
   block:
-    - name: "1.1.2.2.1 | AUDIT | Ensure /dev/shm is a separate partition | check for mount"
+    - name: "1.1.2.2.1 | AUDIT | Ensure /dev/shm is tmpfs or a separate partition | check for mount"
       ansible.builtin.command: findmnt -kn "{{ required_mount }}"
+      check_mode: false
       changed_when: false
       failed_when: discovered_dev_shm_mount.rc not in [ 0, 1 ]
-      check_mode: false
       register: discovered_dev_shm_mount
 
-    - name: "1.1.2.2.1 | AUDIT | Ensure /dev/shm is a separate partition | Absent"
+    - name: "1.1.2.2.1 | AUDIT | Ensure /dev/shm is tmpfs or a separate partition | Absent"
       when: discovered_dev_shm_mount.rc == 1
       ansible.builtin.debug:
         msg: "Warning!! {{ required_mount }} is not mounted on a separate partition"
 
-    - name: "1.1.2.2.1 | AUDIT | Ensure /dev/shm is a separate partition | Present"
+    - name: "1.1.2.2.1 | AUDIT | Ensure /dev/shm is tmpfs or a separate partition | Present"
       when: discovered_dev_shm_mount.rc == 1
       ansible.builtin.import_tasks:
         file: warning_facts.yml
+      vars:
+        warn_control_id: "1.1.2.2.1"
 
 - name: "1.1.2.2.2 | PATCH | Ensure nodev option set on /dev/shm partition"
   when:
@@ -37,11 +39,12 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - mounts
+    - CCI-001764
+    - NIST800-53R5_CM-7
     - rule_1.1.2.2.2
-    - NIST800-53R5_AC-3
-    - NIST800-53R5_MP-2
   vars:
     mount_point: "/dev/shm"
     required_option: nodev
@@ -60,11 +63,12 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - mounts
+    - CCI-001764
+    - NIST800-53R5_CM-7
     - rule_1.1.2.2.3
-    - NIST800-53R5_AC-3
-    - NIST800-53R5_MP-2
   vars:
     mount_point: "/dev/shm"
     required_option: nosuid
@@ -80,11 +84,12 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - mounts
+    - CCI-001764
+    - NIST800-53R5_CM-7
     - rule_1.1.2.2.4
-    - NIST800-53R5_AC-3
-    - NIST800-53R5_MP-2
   vars:
     mount_point: "/dev/shm"
     required_option: noexec

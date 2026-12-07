@@ -13,6 +13,7 @@ os_check: true
 ## Run tests that are considered higher risk and could have a system impact if not properly tested
 ## Default false
 ## Will be fine if clean new un-configured build
+## Also rebuilds the initrd (dracut) when its copy of the sysctl files differs from the system
 rhel9cis_disruption_high: false
 
 ## Usage on containerized images
@@ -30,7 +31,7 @@ rhel9cis_uses_root: false
 
 # Connecting user, due to the way many users work differently this is to try and assist the use of connecting user if required
 # This is useful when part of kickstart build or running as root and not defining the ansible_user option
-# used @ rhel10 5.2.4
+# used @ rhel10 5.2.6
 rhel9cis_default_user: root
 rhel9cis_connecting_user: "{{ ansible_facts['env']['SUDO_USER'] | default(rhel9cis_default_user) }}"
 rhel9cis_playbook_user: "{{ ansible_user | default(rhel9cis_connecting_user) }}"
@@ -75,7 +76,7 @@ rhel9cis_legacy_boot: false
 ## Benchmark name used by auditing control role
 # The audit variable found at the base
 ## metadata for Audit benchmark
-benchmark_version: 'v2.0.0'
+benchmark_version: 'v3.0.0'
 
 benchmark: RHEL9-CIS
 
@@ -87,16 +88,16 @@ skip_reboot: true
 change_requires_reboot: false
 
 # A location that can be used as a temporary location to execute scripts
-# note the drive needs exec permissions, used by 1.1.1.9
+# note the drive needs exec permissions, used by 1.1.1.11
 rhel9cis_temp_exec_location: /var
 
 ############################################
-### Goss is required on the remote host ###
+### Syver is required on the remote host ###
 
-# Settings move dto default/main.audit.yml
+# Settings moved to defaults/main/audit.yml
 
 #############################
-### Goss Settings ##
+### Audit Settings ##
 ####### END ########
 
 # These variables correspond with the CIS rule IDs or paragraph numbers defined in
@@ -104,9 +105,8 @@ rhel9cis_temp_exec_location: /var
 # PLEASE NOTE: These work in coordination with the section # group variables and tags.
 # You must enable an entire section in order for the variables below to take effect.
 
-# Section 1 is Initial setup (FileSystem Configuration, Configure Software Updates, Filesystem Integrity Checking, Secure Boot Settings,
-# Additional Process Hardening, Mandatory Access Control, Command Line Warning Banners, and GNOME Display Manager)
-# Filesystem kernel modules
+# Section 1 - Initial Setup
+## 1.1.1 Filesystem kernel modules
 rhel9cis_rule_1_1_1_1: true
 rhel9cis_rule_1_1_1_2: true
 rhel9cis_rule_1_1_1_3: true
@@ -116,51 +116,50 @@ rhel9cis_rule_1_1_1_6: true
 rhel9cis_rule_1_1_1_7: true
 rhel9cis_rule_1_1_1_8: true
 rhel9cis_rule_1_1_1_9: true
-# Filesystems
-# /tmp
+rhel9cis_rule_1_1_1_10: true
+rhel9cis_rule_1_1_1_11: true
+## 1.1.2.1 /tmp
 rhel9cis_rule_1_1_2_1_1: true
 rhel9cis_rule_1_1_2_1_2: true
 rhel9cis_rule_1_1_2_1_3: true
 rhel9cis_rule_1_1_2_1_4: true
-# /dev/shm
+## 1.1.2.2 /dev/shm
 rhel9cis_rule_1_1_2_2_1: true
 rhel9cis_rule_1_1_2_2_2: true
 rhel9cis_rule_1_1_2_2_3: true
 rhel9cis_rule_1_1_2_2_4: true
-# /home
+## 1.1.2.3 /home
 rhel9cis_rule_1_1_2_3_1: true
 rhel9cis_rule_1_1_2_3_2: true
 rhel9cis_rule_1_1_2_3_3: true
-# /var
+## 1.1.2.4 /var
 rhel9cis_rule_1_1_2_4_1: true
 rhel9cis_rule_1_1_2_4_2: true
 rhel9cis_rule_1_1_2_4_3: true
-# /var/tmp
+## 1.1.2.5 /var/tmp
 rhel9cis_rule_1_1_2_5_1: true
 rhel9cis_rule_1_1_2_5_2: true
 rhel9cis_rule_1_1_2_5_3: true
 rhel9cis_rule_1_1_2_5_4: true
-# /var/log
+## 1.1.2.6 /var/log
 rhel9cis_rule_1_1_2_6_1: true
 rhel9cis_rule_1_1_2_6_2: true
 rhel9cis_rule_1_1_2_6_3: true
 rhel9cis_rule_1_1_2_6_4: true
-# /var/log/audit
+## 1.1.2.7 /var/log/audit
 rhel9cis_rule_1_1_2_7_1: true
 rhel9cis_rule_1_1_2_7_2: true
 rhel9cis_rule_1_1_2_7_3: true
 rhel9cis_rule_1_1_2_7_4: true
-
-# Package Mgmt
-# Config Pkg Repos
+## 1.2.1 Package management
 rhel9cis_rule_1_2_1_1: true
 rhel9cis_rule_1_2_1_2: true
 rhel9cis_rule_1_2_1_3: true
 rhel9cis_rule_1_2_1_4: true
-# Package updates
+rhel9cis_rule_1_2_1_5: true
+## 1.2.2 Package updates
 rhel9cis_rule_1_2_2_1: true
-
-# Selinux
+## 1.3.1 SELinux
 rhel9cis_rule_1_3_1_1: true
 rhel9cis_rule_1_3_1_2: true
 rhel9cis_rule_1_3_1_3: true
@@ -169,18 +168,24 @@ rhel9cis_rule_1_3_1_5: true
 rhel9cis_rule_1_3_1_6: true
 rhel9cis_rule_1_3_1_7: true
 rhel9cis_rule_1_3_1_8: true
-
-# Bootloader
+## 1.4 Bootloader
 rhel9cis_rule_1_4_1: true
 rhel9cis_rule_1_4_2: true
-
-# Additional Process Hardening
+rhel9cis_rule_1_4_3: true
+rhel9cis_rule_1_4_4: true
+rhel9cis_rule_1_4_5: true
+## 1.5 Additional process hardening
 rhel9cis_rule_1_5_1: true
 rhel9cis_rule_1_5_2: true
 rhel9cis_rule_1_5_3: true
 rhel9cis_rule_1_5_4: true
-
-# Config system wide Crypto
+rhel9cis_rule_1_5_5: true
+rhel9cis_rule_1_5_6: true
+rhel9cis_rule_1_5_7: true
+rhel9cis_rule_1_5_8: true
+rhel9cis_rule_1_5_9: true
+rhel9cis_rule_1_5_10: true
+## 1.6 System wide crypto policy
 rhel9cis_rule_1_6_1: true
 rhel9cis_rule_1_6_2: true
 rhel9cis_rule_1_6_3: true
@@ -188,16 +193,14 @@ rhel9cis_rule_1_6_4: true
 rhel9cis_rule_1_6_5: true
 rhel9cis_rule_1_6_6: true
 rhel9cis_rule_1_6_7: true
-
-# Command line warning banners
+## 1.7 Command line warning banners
 rhel9cis_rule_1_7_1: true
 rhel9cis_rule_1_7_2: true
 rhel9cis_rule_1_7_3: true
 rhel9cis_rule_1_7_4: true
 rhel9cis_rule_1_7_5: true
 rhel9cis_rule_1_7_6: true
-
-# Gnome Display Manager
+## 1.8 GNOME Display Manager
 rhel9cis_rule_1_8_1: true
 rhel9cis_rule_1_8_2: true
 rhel9cis_rule_1_8_3: true
@@ -205,12 +208,9 @@ rhel9cis_rule_1_8_4: true
 rhel9cis_rule_1_8_5: true
 rhel9cis_rule_1_8_6: true
 rhel9cis_rule_1_8_7: true
-rhel9cis_rule_1_8_8: true
-rhel9cis_rule_1_8_9: true
-rhel9cis_rule_1_8_10: true
 
-# Section 2 rules are controlling Services (Special Purpose Services, and service clients)
-## Configure Server Services
+# Section 2 - Services
+## 2.1 Server services
 rhel9cis_rule_2_1_1: true
 rhel9cis_rule_2_1_2: true
 rhel9cis_rule_2_1_3: true
@@ -233,21 +233,17 @@ rhel9cis_rule_2_1_19: true
 rhel9cis_rule_2_1_20: true
 rhel9cis_rule_2_1_21: true
 rhel9cis_rule_2_1_22: true
-
-## Configure Client Services
+rhel9cis_rule_2_1_23: true
+## 2.2 Client services
 rhel9cis_rule_2_2_1: true
 rhel9cis_rule_2_2_2: true
 rhel9cis_rule_2_2_3: true
 rhel9cis_rule_2_2_4: true
-rhel9cis_rule_2_2_5: true
-
-## Configure Time Synchronization
+## 2.3 Time synchronization
 rhel9cis_rule_2_3_1: true
 rhel9cis_rule_2_3_2: true
 rhel9cis_rule_2_3_3: true
-
-## Job Schedulers
-### cron
+## 2.4.1 cron
 rhel9cis_rule_2_4_1_1: true
 rhel9cis_rule_2_4_1_2: true
 rhel9cis_rule_2_4_1_3: true
@@ -256,47 +252,69 @@ rhel9cis_rule_2_4_1_5: true
 rhel9cis_rule_2_4_1_6: true
 rhel9cis_rule_2_4_1_7: true
 rhel9cis_rule_2_4_1_8: true
-### at
+rhel9cis_rule_2_4_1_9: true
+## 2.4.2 at
 rhel9cis_rule_2_4_2_1: true
 
-# Section 3 Network
-## Network Devices
+# Section 3 - Network
+## 3.1 Network devices
 rhel9cis_rule_3_1_1: true
 rhel9cis_rule_3_1_2: true
 rhel9cis_rule_3_1_3: true
-## Network Kernel Modules
+## 3.2 Network kernel modules
 rhel9cis_rule_3_2_1: true
 rhel9cis_rule_3_2_2: true
 rhel9cis_rule_3_2_3: true
 rhel9cis_rule_3_2_4: true
-# Network Kernel Parameters
-rhel9cis_rule_3_3_1: true
-rhel9cis_rule_3_3_2: true
-rhel9cis_rule_3_3_3: true
-rhel9cis_rule_3_3_4: true
-rhel9cis_rule_3_3_5: true
-rhel9cis_rule_3_3_6: true
-rhel9cis_rule_3_3_7: true
-rhel9cis_rule_3_3_8: true
-rhel9cis_rule_3_3_9: true
-rhel9cis_rule_3_3_10: true
-rhel9cis_rule_3_3_11: true
+rhel9cis_rule_3_2_5: true
+rhel9cis_rule_3_2_6: true
+## 3.3.1 IPv4 kernel parameters
+rhel9cis_rule_3_3_1_1: true
+rhel9cis_rule_3_3_1_2: true
+rhel9cis_rule_3_3_1_3: true
+rhel9cis_rule_3_3_1_4: true
+rhel9cis_rule_3_3_1_5: true
+rhel9cis_rule_3_3_1_6: true
+rhel9cis_rule_3_3_1_7: true
+rhel9cis_rule_3_3_1_8: true
+rhel9cis_rule_3_3_1_9: true
+rhel9cis_rule_3_3_1_10: true
+rhel9cis_rule_3_3_1_11: true
+rhel9cis_rule_3_3_1_12: true
+rhel9cis_rule_3_3_1_13: true
+rhel9cis_rule_3_3_1_14: true
+rhel9cis_rule_3_3_1_15: true
+rhel9cis_rule_3_3_1_16: true
+rhel9cis_rule_3_3_1_17: true
+rhel9cis_rule_3_3_1_18: true
+rhel9cis_rule_3_3_1_19: true
+rhel9cis_rule_3_3_1_20: true
+## 3.3.2 IPv6 kernel parameters
+rhel9cis_rule_3_3_2_1: true
+rhel9cis_rule_3_3_2_2: true
+rhel9cis_rule_3_3_2_3: true
+rhel9cis_rule_3_3_2_4: true
+rhel9cis_rule_3_3_2_5: true
+rhel9cis_rule_3_3_2_6: true
+rhel9cis_rule_3_3_2_7: true
+rhel9cis_rule_3_3_2_8: true
 
-# Section 4 Firewalls
-## Firewall utility
+# Section 4 - Host based firewall
+## 4.1 firewalld
 rhel9cis_rule_4_1_1: true
 rhel9cis_rule_4_1_2: true
-## Configure firewalld
-rhel9cis_rule_4_2_1: true
-rhel9cis_rule_4_2_2: true
-# Configure nftables
-rhel9cis_rule_4_3_1: true
-rhel9cis_rule_4_3_2: true
-rhel9cis_rule_4_3_3: true
-rhel9cis_rule_4_3_4: true
+rhel9cis_rule_4_1_3: true
+rhel9cis_rule_4_1_4: true
+rhel9cis_rule_4_1_5: true
+rhel9cis_rule_4_1_6: true
+rhel9cis_rule_4_1_7: true
+rhel9cis_rule_4_1_8: true
+rhel9cis_rule_4_1_9: true
+rhel9cis_rule_4_1_10: true
+rhel9cis_rule_4_1_11: true
 
-## Section 5
-## 5.1. Configure SSH Server
+# Section 5 - Access, authentication and authorization
+## 5.1 SSH server
 rhel9cis_rule_5_1_1: true
 rhel9cis_rule_5_1_2: true
 rhel9cis_rule_5_1_3: true
@@ -319,7 +337,8 @@ rhel9cis_rule_5_1_19: true
 rhel9cis_rule_5_1_20: true
 rhel9cis_rule_5_1_21: true
 rhel9cis_rule_5_1_22: true
-## 5.2 Configure Privilege Escalation
+rhel9cis_rule_5_1_23: true
+## 5.2 Privilege escalation
 rhel9cis_rule_5_2_1: true
 rhel9cis_rule_5_2_2: true
 rhel9cis_rule_5_2_3: true
@@ -327,21 +346,26 @@ rhel9cis_rule_5_2_4: true
 rhel9cis_rule_5_2_5: true
 rhel9cis_rule_5_2_6: true
 rhel9cis_rule_5_2_7: true
-# 5.3.1.x Configure PAM software packages
+rhel9cis_rule_5_2_8: true
+rhel9cis_rule_5_2_9: true
+rhel9cis_rule_5_2_10: true
+rhel9cis_rule_5_2_11: true
+rhel9cis_rule_5_2_12: true
+## 5.3.1 PAM software packages
 rhel9cis_rule_5_3_1_1: true
 rhel9cis_rule_5_3_1_2: true
 rhel9cis_rule_5_3_1_3: true
-# 5.3.2 Configure authselect
+## 5.3.2 authselect
 rhel9cis_rule_5_3_2_1: true
 rhel9cis_rule_5_3_2_2: true
 rhel9cis_rule_5_3_2_3: true
 rhel9cis_rule_5_3_2_4: true
 rhel9cis_rule_5_3_2_5: true
-# 5.3.3.1 Configure pam_faillock module
+## 5.3.3.1 pam_faillock
 rhel9cis_rule_5_3_3_1_1: true
 rhel9cis_rule_5_3_3_1_2: true
 rhel9cis_rule_5_3_3_1_3: true
-# 5.3.3.2 Configure pam_pwquality module
+## 5.3.3.2 pam_pwquality
 rhel9cis_rule_5_3_3_2_1: true
 rhel9cis_rule_5_3_3_2_2: true
 rhel9cis_rule_5_3_3_2_3: true
@@ -349,25 +373,23 @@ rhel9cis_rule_5_3_3_2_4: true
 rhel9cis_rule_5_3_3_2_5: true
 rhel9cis_rule_5_3_3_2_6: true
 rhel9cis_rule_5_3_3_2_7: true
-# 5.3.3.3 Configure pam_pwhistory module
-# These are added as part of 5.3.2.4 using jinja2 template
+## 5.3.3.3 pam_pwhistory
 rhel9cis_rule_5_3_3_3_1: true
 rhel9cis_rule_5_3_3_3_2: true
 rhel9cis_rule_5_3_3_3_3: true
-# 5.3.3.4 Configure pam_unix module
+## 5.3.3.4 pam_unix
 rhel9cis_rule_5_3_3_4_1: true
 rhel9cis_rule_5_3_3_4_2: true
 rhel9cis_rule_5_3_3_4_3: true
 rhel9cis_rule_5_3_3_4_4: true
-# 5.4 User Accounts and Environment
-# 5.4.1 Configure shadow password suite parameters
+## 5.4.1 Shadow password suite
 rhel9cis_rule_5_4_1_1: true
 rhel9cis_rule_5_4_1_2: true
 rhel9cis_rule_5_4_1_3: true
 rhel9cis_rule_5_4_1_4: true
 rhel9cis_rule_5_4_1_5: true
 rhel9cis_rule_5_4_1_6: true
-# 5.4.2 Configure root and system accounts and environment
+## 5.4.2 root and system accounts
 rhel9cis_rule_5_4_2_1: true
 rhel9cis_rule_5_4_2_2: true
 rhel9cis_rule_5_4_2_3: true
@@ -376,30 +398,47 @@ rhel9cis_rule_5_4_2_5: true
 rhel9cis_rule_5_4_2_6: true
 rhel9cis_rule_5_4_2_7: true
 rhel9cis_rule_5_4_2_8: true
-# 5.4.3 Configure user default environment
+## 5.4.3 User default environment
 rhel9cis_rule_5_4_3_1: true
 rhel9cis_rule_5_4_3_2: true
 rhel9cis_rule_5_4_3_3: true
+rhel9cis_rule_5_4_3_4: true
 
-# Section 6 Logging and Auditing
-## 6.1 Configure Integrity Checking
-rhel9cis_rule_6_1_1: true
-rhel9cis_rule_6_1_2: true
-rhel9cis_rule_6_1_3: true
-## 6.2.1 Configure systemd-journald service
+# Section 6 - Logging and auditing
+## 6.1.1 journald
+rhel9cis_rule_6_1_1_1: true
+rhel9cis_rule_6_1_1_2: true
+rhel9cis_rule_6_1_1_3: true
+rhel9cis_rule_6_1_1_4: true
+rhel9cis_rule_6_1_1_5: true
+## 6.1.2 rsyslog
+rhel9cis_rule_6_1_2_1: true
+rhel9cis_rule_6_1_2_2: true
+rhel9cis_rule_6_1_2_3: true
+rhel9cis_rule_6_1_2_4: true
+rhel9cis_rule_6_1_2_5: true
+rhel9cis_rule_6_1_2_6: true
+rhel9cis_rule_6_1_2_7: true
+rhel9cis_rule_6_1_2_8: true
+rhel9cis_rule_6_1_2_9: true
+rhel9cis_rule_6_1_2_10: true
+rhel9cis_rule_6_1_2_11: true
+rhel9cis_rule_6_1_2_12: true
+rhel9cis_rule_6_1_2_13: true
+rhel9cis_rule_6_1_2_14: true
+## 6.1.3 Logfiles
+rhel9cis_rule_6_1_3_1: true
+## 6.2.1 auditd service
 rhel9cis_rule_6_2_1_1: true
 rhel9cis_rule_6_2_1_2: true
 rhel9cis_rule_6_2_1_3: true
 rhel9cis_rule_6_2_1_4: true
-## 6.2.2.x Configure journald
-rhel9cis_rule_6_2_2_1_1: true
-rhel9cis_rule_6_2_2_1_2: true
-rhel9cis_rule_6_2_2_1_3: true
-rhel9cis_rule_6_2_2_1_4: true
+## 6.2.2 Data retention
+rhel9cis_rule_6_2_2_1: true
 rhel9cis_rule_6_2_2_2: true
 rhel9cis_rule_6_2_2_3: true
 rhel9cis_rule_6_2_2_4: true
-## 6.2.3 Configure rsyslog
+## 6.2.3 auditd rules
 rhel9cis_rule_6_2_3_1: true
 rhel9cis_rule_6_2_3_2: true
 rhel9cis_rule_6_2_3_3: true
@@ -408,55 +447,53 @@ rhel9cis_rule_6_2_3_5: true
 rhel9cis_rule_6_2_3_6: true
 rhel9cis_rule_6_2_3_7: true
 rhel9cis_rule_6_2_3_8: true
-## 6.2.4 Configure Logfiles
+rhel9cis_rule_6_2_3_9: true
+rhel9cis_rule_6_2_3_10: true
+rhel9cis_rule_6_2_3_11: true
+rhel9cis_rule_6_2_3_12: true
+rhel9cis_rule_6_2_3_13: true
+rhel9cis_rule_6_2_3_14: true
+rhel9cis_rule_6_2_3_15: true
+rhel9cis_rule_6_2_3_16: true
+rhel9cis_rule_6_2_3_17: true
+rhel9cis_rule_6_2_3_18: true
+rhel9cis_rule_6_2_3_19: true
+rhel9cis_rule_6_2_3_20: true
+rhel9cis_rule_6_2_3_21: true
+rhel9cis_rule_6_2_3_22: true
+rhel9cis_rule_6_2_3_23: true
+rhel9cis_rule_6_2_3_24: true
+rhel9cis_rule_6_2_3_25: true
+rhel9cis_rule_6_2_3_26: true
+rhel9cis_rule_6_2_3_27: true
+rhel9cis_rule_6_2_3_28: true
+rhel9cis_rule_6_2_3_29: true
+rhel9cis_rule_6_2_3_30: true
+rhel9cis_rule_6_2_3_31: true
+rhel9cis_rule_6_2_3_32: true
+rhel9cis_rule_6_2_3_33: true
+rhel9cis_rule_6_2_3_34: true
+rhel9cis_rule_6_2_3_35: true
+rhel9cis_rule_6_2_3_36: true
+## 6.2.4 auditd file access
 rhel9cis_rule_6_2_4_1: true
-## 6.3 Configure Auditing
-## 6.3.1 Configure auditd Service
-rhel9cis_rule_6_3_1_1: true
-rhel9cis_rule_6_3_1_2: true
-rhel9cis_rule_6_3_1_3: true
-rhel9cis_rule_6_3_1_4: true
-## 6.3.2 Configure Data Retention
-rhel9cis_rule_6_3_2_1: true
-rhel9cis_rule_6_3_2_2: true
-rhel9cis_rule_6_3_2_3: true
-rhel9cis_rule_6_3_2_4: true
-## 6.3.3 Configure auditd Rules
-rhel9cis_rule_6_3_3_1: true
-rhel9cis_rule_6_3_3_2: true
-rhel9cis_rule_6_3_3_3: true
-rhel9cis_rule_6_3_3_4: true
-rhel9cis_rule_6_3_3_5: true
-rhel9cis_rule_6_3_3_6: true
-rhel9cis_rule_6_3_3_7: true
-rhel9cis_rule_6_3_3_8: true
-rhel9cis_rule_6_3_3_9: true
-rhel9cis_rule_6_3_3_10: true
-rhel9cis_rule_6_3_3_11: true
-rhel9cis_rule_6_3_3_12: true
-rhel9cis_rule_6_3_3_13: true
-rhel9cis_rule_6_3_3_14: true
-rhel9cis_rule_6_3_3_15: true
-rhel9cis_rule_6_3_3_16: true
-rhel9cis_rule_6_3_3_17: true
-rhel9cis_rule_6_3_3_18: true
-rhel9cis_rule_6_3_3_19: true
-rhel9cis_rule_6_3_3_20: true
-rhel9cis_rule_6_3_3_21: true
-## 6.3.4 Configure auditd File Access
-rhel9cis_rule_6_3_4_1: true
-rhel9cis_rule_6_3_4_2: true
-rhel9cis_rule_6_3_4_3: true
-rhel9cis_rule_6_3_4_4: true
-rhel9cis_rule_6_3_4_5: true
-rhel9cis_rule_6_3_4_6: true
-rhel9cis_rule_6_3_4_7: true
-rhel9cis_rule_6_3_4_8: true
-rhel9cis_rule_6_3_4_9: true
-rhel9cis_rule_6_3_4_10: true
+rhel9cis_rule_6_2_4_2: true
+rhel9cis_rule_6_2_4_3: true
+rhel9cis_rule_6_2_4_4: true
+rhel9cis_rule_6_2_4_5: true
+rhel9cis_rule_6_2_4_6: true
+rhel9cis_rule_6_2_4_7: true
+rhel9cis_rule_6_2_4_8: true
+rhel9cis_rule_6_2_4_9: true
+rhel9cis_rule_6_2_4_10: true
+## 6.3 Integrity checking (AIDE)
+rhel9cis_rule_6_3_1: true
+rhel9cis_rule_6_3_2: true
+rhel9cis_rule_6_3_3: true
+rhel9cis_rule_6_3_4: true
 
-# Section 7 System Maintenance
-## 7.1 System File Permissions
+# Section 7 - System maintenance
+## 7.1 System file permissions
 rhel9cis_rule_7_1_1: true
 rhel9cis_rule_7_1_2: true
 rhel9cis_rule_7_1_3: true
@@ -470,7 +507,7 @@ rhel9cis_rule_7_1_10: true
 rhel9cis_rule_7_1_11: true
 rhel9cis_rule_7_1_12: true
 rhel9cis_rule_7_1_13: true
-## 7.2 Local User and Group Settings
+## 7.2 Local user and group settings
 rhel9cis_rule_7_2_1: true
 rhel9cis_rule_7_2_2: true
 rhel9cis_rule_7_2_3: true
@@ -488,28 +525,30 @@ rhel9cis_rule_7_2_9: true
 # these then build the variable and options that are passed to the handler to set the mount point for the controls in section1.
 rhel9cis_debug_mount_data: false
 
-## Control 1.1.1.9 - Ensure unused filesystems kernel modules are not available
+## Control 1.1.1.11 - Ensure unused filesystems kernel modules are not available
 # This variable governs whether the discovery script is removed.
 # By setting to true this can affect the audit of the rule.
 rhel9cis_remove_kernel_discovery_script: false
 
-## Control 1.1.2
-# If set to `true`, rule will be implemented using the `tmp.mount` systemd-service,
-# otherwise fstab configuration will be used.
+## Controls 1.1.2.1.x - /tmp
+# How /tmp mount options are managed:
+#  - auto:  discover it - a tmp.mount unit if /tmp is mounted by one, otherwise /etc/fstab
+#  - true:  always use the tmp.mount systemd unit (creates it if needed)
+#  - false: always use /etc/fstab
 # These /tmp settings will include nosuid,nodev,noexec to conform to CIS standards.
-rhel9cis_tmp_svc: false
+rhel9cis_tmp_svc: auto
 
-## Control 1.2.1
+## Control 1.2.1.1
 # For new systems that have not yet run update the gpg key is not yet imported
 # Setting to `true` will allow a test on the package and force the import of the key
 rhel9cis_force_gpg_key_import: true
 
-## Control 1.2.4
+## Control 1.2.1.3
 # When installing RHEL from authorized Red Hat source, RHEL will come with default YUM repository. NOT having a default YUM
 # repo ('rhel9cis_rhel_default_repo' set as 'false'), in conjunction with 'rhel9cis_enable_repogpg' set as 'True', will enable the tasks
 # which check the GPG signatures for all the individual YUM repositories.
 rhel9cis_rhel_default_repo: true
-## Control 1.2.4
+## Control 1.2.1.3
 # When 'rhel9cis_enable_repogpg' is set to 'true'(in conjunction with 'rhel9cis_rhel_default_repo':'false'), conditions are met for
 # enabling the GPG signatures-check for all the individual YUM repositories. If GPG signatures-check is enabled on repositories which do not
 # support it(like RedHat), installation of packages will fail.
@@ -639,6 +678,9 @@ rhel9cis_chrony_server_makestep: "1.0 3"
 # selection algorithm before the local clock is updated. Setting minsources to a larger number can be used to
 # improve the reliability, because multiple sources will need to correspond with each other.
 rhel9cis_chrony_server_minsources: 2
+## Control 2.3.3 - Ensure chrony is not run as the root user
+# This variable sets the user chronyd runs as, set with -u in the OPTIONS line of /etc/sysconfig/chronyd.
+rhel9cis_chrony_user: chrony
 
 # Service configuration
 # Options are
@@ -654,6 +696,11 @@ rhel9cis_autofs_services: false
 rhel9cis_autofs_mask: false
 rhel9cis_avahi_server: false
 rhel9cis_avahi_mask: false
+## Control 2.1.3 - Ensure cockpit web services are not in use
+# Set true when the cockpit web console is required; the package and units are left alone
+rhel9cis_cockpit_server: false
+# Set true to stop and mask cockpit.socket/cockpit.service instead of removing cockpit-ws
+rhel9cis_cockpit_mask: false
 rhel9cis_dhcp_server: false
 rhel9cis_dhcp_mask: false
 rhel9cis_dns_server: false
@@ -668,8 +715,6 @@ rhel9cis_message_server: false  # This is for messaging dovecot and cyrus-imap
 rhel9cis_message_mask: false
 rhel9cis_nfs_server: true
 rhel9cis_nfs_mask: true
-rhel9cis_nis_server: false  # set to mask if nis client required
-rhel9cis_nis_mask: false
 rhel9cis_print_server: false  # replaces cups
 rhel9cis_print_mask: false
 rhel9cis_rpc_server: true
@@ -688,8 +733,6 @@ rhel9cis_httpd_server: false
 rhel9cis_httpd_mask: false
 rhel9cis_nginx_server: false
 rhel9cis_nginx_mask: false
-rhel9cis_xinetd_server: false
-rhel9cis_xinetd_mask: false
 rhel9cis_xwindow_server: false  # will remove mask not an option
 rhel9cis_is_mail_server: false
 
@@ -699,7 +742,6 @@ rhel9cis_is_mail_server: false
 # true = package is required and will be left installed
 rhel9cis_ftp_client: false
 rhel9cis_openldap_clients_required: false
-rhel9cis_ypbind_required: false  # Same package as NIS server
 rhel9cis_telnet_required: false
 rhel9cis_tftp_client: false
 
@@ -728,13 +770,8 @@ rhel9cis_ipv6_required: true
 # rhel9cis_ipv6_disable defines the method of disabling IPv6, sysctl vs kernel
 rhel9cis_ipv6_disable_method: "sysctl"
 
-## 3.1.2 wireless network requirements
-# if wireless adapter found allow network manager to be installed
-rhel9cis_install_network_manager: false
-rhel9cis_network_manager_package_name: NetworkManager
-# 3.3 System network parameters (host only OR host and router)
-# This variable governs whether specific CIS rules
-# concerned with acceptance and routing of packages are skipped.
+## Controls 3.3.1.1-3.3.1.5, 3.3.2.1-3.3.2.2 - forwarding and send_redirects (host only OR host and router)
+# This variable governs whether the CIS rules concerned with packet forwarding and redirects are skipped.
 rhel9cis_is_router: false
 
 # This variable governs if the task which updates sysctl(including sysctl reload) is executed.
@@ -750,56 +787,41 @@ rhel9cis_flush_ipv4_route: false
 rhel9cis_flush_ipv6_route: false
 
 # Section 4 vars
-### Firewall Service to install and configure - Options are:
-# 1) either 'firewalld'
-# 2) or 'nftables'
-#### Some control allow for services to be removed or masked
-#### The options are under each heading
-#### absent = remove the package
-#### masked = leave package if installed and mask the service
+### Firewall service to install and configure
+# CIS v3.0.0 covers firewalld only. Set to null to skip section 4 (containers do this via vars/is_container.yml)
 rhel9cis_firewall: firewalld
 
-## Control 4.2.x - Ensure firewalld default zone is set
-# This variable will set the firewalld default zone(that is used for everything that is not explicitly bound/assigned
-# to another zone): if there is no zone assigned to a connection, interface or source, only the default zone is used.
+## Control 4.1.4 - Ensure firewalld active zone target is configured
+# Target set on an active zone whose permanent target is ACCEPT. Only applied when rhel9cis_disruption_high
+# is true (ssh is added to the zone first); otherwise a warning is raised.
+# Options: default, DROP, %%REJECT%%
+rhel9cis_firewalld_target: default
+
+## Control 4.1.5 / 4.1.6 - Ensure firewalld loopback traffic / loopback source address traffic is configured
+# Zone the loopback interface (lo) is bound to; the loopback source rich rules are added to it.
+# The zone target must be ACCEPT (the built-in trusted zone is).
+rhel9cis_loopback_firewall_zone: trusted
+
+## Control 4.1.8 - Ensure firewalld default zone is set to drop
+# Default zone set by the role. CIS requires 'drop' (Level 2); the default 'public' keeps current behaviour
+# and raises a warning. When changed, ssh is added to the new zone before it is made the default.
 rhel9cis_default_zone: public
 
-## Controls 4.3.x nftables
-
-## 4.3.1 Ensure nftables base chains exist
-# This variable governs if a nftables base chain(entry point for packets from the networking stack) will be automatically
-# created, if needed. Without a chain, a hook for input, forward, and delete, packets that would flow through those
-# chains will not be touched by nftables.
-rhel9cis_nft_tables_autochaincreate: true
-
-## 4.3.2 Create tables if required
-rhel9cis_nft_tables_autonewtable: true
-# This variable stores the name of the table to be used when configuring nftables(creating chains, configuring loopback
-# traffic, established connections, default deny). If 'rhel9cis_nft_tables_autonewtable' is set as true, a new table will
-# be created using as name the value stored by this variable.
-rhel9cis_nft_tables_tablename: filter
-
-## Persist the nftables ruleset across reboot
-# CIS RHEL9 v2.0.0 does not require this: the benchmark remediation for 4.3.x is runtime `nft`
-# commands only. Left off, the ruleset is lost on the reboot this role itself triggers, so the
-# host comes back up with no firewall rules - enabled by default for that reason. The role writes
-# the live ruleset to rhel9cis_nft_tables_savefile and includes it from /etc/sysconfig/nftables.conf.
-# The saved file begins with `flush ruleset` - without it a reload appends duplicate rules.
-# Set false if the ruleset is managed elsewhere.
-rhel9cis_nft_tables_saveruleset: true
-rhel9cis_nft_tables_savefile: /etc/nftables/cis.nft
+## Control 4.1.10 - Ensure firewalld logs denied packets
+# Value for firewall-cmd --set-log-denied. Options: all, unicast, broadcast, multicast
+rhel9cis_firewalld_log_denied: all
 
 ## Section5 vars
 
 ## Section 5.1 - SSH
 
 # This value, containing the absolute filepath of the produced 'sshd' config file, allows usage of
-# drop-in files('/etc/ssh/ssh_config.d/{ssh_drop_in_name}.conf', supported by RHEL9) when CIS adopts them.
-# Otherwise, the default value is '/etc/ssh/ssh_config'.
+# drop-in files('/etc/ssh/sshd_config.d/{ssh_drop_in_name}.conf', supported by RHEL9) when CIS adopts them.
+# Otherwise, the default value is '/etc/ssh/sshd_config'. The audit reads the same file.
 rhel9cis_sshd_config_file: /etc/ssh/sshd_config
 
 ## Controls:
-## - 5.1.7  - Ensure SSH access is limited
+## - 5.1.8  - Ensure SSH access is limited
 # This variable, if specified, configures a list of USER name patterns, separated by spaces, to allow SSH
 # access for users whose user name matches one of the patterns. This is done
 # by setting the value of `AllowUsers` option in `/etc/ssh/sshd_config` file.
@@ -822,7 +844,7 @@ rhel9cis_sshd_denyusers: "nobody"
 # by setting the value of `DenyGroups` option in `/etc/ssh/sshd_config` file.
 rhel9cis_sshd_denygroups: ""
 
-## - 5.1.9 - ClientAlive and CountMax
+## - 5.1.10 - ClientAlive and CountMax
 # default settings allow 45 seconds e.g. count x interval
 # This variable sets the maximum number of unresponsive "keep-alive" messages
 # that can be sent from the server to the client before the connection is considered
@@ -833,17 +855,17 @@ rhel9cis_sshd_clientalivecountmax: 3
 # keep the connection alive and prevent it being terminated due to inactivity.
 rhel9cis_sshd_clientaliveinterval: 15
 
-## Control 5.1.12 - disable forwarding
+## Control 5.1.11 - Ensure sshd DisableForwarding is enabled
 # By Default this will also disable X11 forwarding
 # set 'yes' if x11 is required this can be changed to run in /etc/ssh/ssh_config.d/50-redhat.conf
 rhel9cis_sshd_x11forwarding: 'no'
 
-## - 5.1.14 - Ensure SSH LoginGraceTime is set to one minute or less
+## - 5.1.15 - Ensure SSH LoginGraceTime is set to one minute or less
 # This variable specifies the amount of seconds allowed for successful authentication to
 # the SSH server.
 rhel9cis_sshd_logingracetime: 60
 
-## Control 5.1.15 - Ensure sshd LogLevel is configured
+## Control 5.1.16 - Ensure sshd LogLevel is configured
 # This variable is used to control the verbosity of the logging produced by the SSH server.
 # The options for setting it are as follows:
 # - `QUIET`: Minimal logging;
@@ -855,17 +877,17 @@ rhel9cis_sshd_logingracetime: 60
 # - `DEBUG(x)`: Whereas x = debug level 1 to 3, DEBUG=DEBUG1.
 rhel9cis_ssh_loglevel: INFO
 
-## Control 5.1.16 MaxAuthTries configured
+## Control 5.1.17 MaxAuthTries configured
 # The MaxAuthTries parameter specifies the maximum number of authentication
 # attempts permitted per connection. When the login failure count reaches half the
 # number, error messages will be written to the syslog file detailing the login failure.
 rhel9cis_ssh_maxauthtries: '4'
 
-## Control 5.1.17 MaxStartups
+## Control 5.1.18 MaxStartups
 # The MaxStartups parameter specifies the maximum number of concurrent unauthenticated connections to the SSH daemon.
 rhel9cis_ssh_maxstartups: '10:30:60'
 
-## Control 5.1.18 - Ensure SSH MaxSessions is set to 10 or less
+## Control 5.1.19 - Ensure SSH MaxSessions is set to 10 or less
 # This variable value specifies the maximum number of open sessions that are permitted from
 # a given location
 rhel9cis_ssh_maxsessions: 4
@@ -876,14 +898,14 @@ rhel9cis_ssh_maxsessions: 4
 # This variable defines the path and file name of the sudo log file.
 rhel9cis_sudolog_location: "/var/log/sudo.log"
 
-## Control 5.2.x - Ensure sudo authentication timeout is configured correctly
+## Control 5.2.10 - Ensure sudo timestamp_timeout is configured
 # This variable sets the duration (in minutes) during which a user's authentication credentials
 # are cached after successfully authenticating using "sudo". This allows the user to execute
 # multiple commands with elevated privileges without needing to re-enter their password for each
 # command within the specified time period. CIS requires a value of at most 15 minutes.
 rhel9cis_sudo_timestamp_timeout: 15
 
-## Control 5.2.4
+## Control 5.2.6
 # This will leave NOPASSWD intact for these users
 rhel9cis_sudoers_exclude_nopasswd_list:
   - ec2-user
@@ -924,10 +946,8 @@ rhel9cis_authselect_custom_profile_name: cis_example_profile
 rhel9cis_authselect_default_profile_to_copy: "sssd --symlink-meta"
 
 ## Controls
-# - 5.3.3. - Ensure lockout for failed password attempts is configured
-# - 5.5.3 - Ensure password reuse is limited
-# - 5.5.4 - Ensure password hashing algorithm is SHA-512
-# - 5.4.2 -  Ensure authselect includes with-faillock
+# - 5.3.2.2 - Ensure pam_faillock module is enabled
+# - 5.3.3.1.x - Ensure password failed attempts lockout is configured
 # - 5.3.3.1.1
 # This variable sets the amount of tries a password can be entered, before a user is locked.
 rhel9cis_pam_faillock_deny: 5
@@ -1068,14 +1088,14 @@ rhel9cis_shell_session_timeout: 900
 # - `/etc/bash.bashrc`.
 rhel9cis_shell_session_file: /etc/profile.d/tmout.sh
 
-## Control 5.4.3.3 - Ensure default user umask is configured
+## Control 5.4.3.3 - Ensure default user umask is configured in /etc/login.defs
+## Control 5.4.3.4 - Ensure default user umask is configured
 # Default umask written to /etc/login.defs UMASK and to any shell-init umask weaker than 0027
 rhel9cis_bash_umask: '0027'  # 0027 or more restrictive
 
 ### Controls:
-# - 5.6.2 -  Ensure system accounts are secured
-# - 6.2.10 - Ensure local interactive user home directories exist
-# - 6.2.11 - Ensure local interactive users own their home directories
+# - 5.4.2.7 - Ensure system accounts do not have a valid login shell
+# - 7.2.8 - Ensure local interactive user home directories are configured
 # UID settings for interactive users
 # These are discovered via logins.def if set true
 rhel9cis_discover_int_uid: true
@@ -1110,10 +1130,10 @@ rhel9cis_aide_db_recreate: false
 # allows changing the db file; note the config needs to be adjusted too
 rhel9cis_aide_db_file: /var/lib/aide/aide.db.gz
 
-## Control 6.1.2 AIDE cron settings
-
-## How the aide schedule is run either cron or timer
-rhel9cis_aide_scan: cron
+## Control 6.3.2 - Ensure filesystem integrity is regularly checked
+## How the aide schedule is run: timer (CIS v3.0.0 remediation) or cron
+# Both use the schedule and job in rhel9cis_aide_cron below
+rhel9cis_aide_scan: timer
 
 # These are the crontab settings for periodical checking of the filesystem's integrity using AIDE.
 # The sub-settings of this variable provide the parameters required to configure
@@ -1150,19 +1170,21 @@ rhel9cis_aide_cron:
   # can be given in the range `0-7` (both `0` and `7` represent Sunday); several weekdays
   # can be concatenated with commas.
   aide_weekday: '*'
+
+## Control 6.3.4 - Ensure report_url is configured
+# Syslog facility AIDE sends its report to (report_url=syslog:<facility>).
+# LOG_LOCAL0 is collected into /var/log/localmessages by the 6.1.2.8 rules.
+rhel9cis_aide_report_url_syslog_facility: LOG_LOCAL0
+
+## Control 6.1.3.1 - Ensure access to all logfiles has been configured
+# Log files whose permissions are left unchanged, as extended regex matched against the file path
+# e.g. ['^/var/log/myapp/'] - excluded files are also left out of the audit check
+rhel9cis_logfile_perms_exclude: []
 #
-## Preferred method of logging
-## Whether rsyslog or journald preferred method for local logging
-## Controls 6.2.1.x | Configure systemd-journald service
-## Controls 6.2.2.x | Configured journald
-## Controls 6.2.3.x | Configure rsyslog
+## Logging
+## CIS v3.0.0 runs journald (6.1.1.x) and rsyslog (6.1.2.x) together: journald forwards to rsyslog
 
-# This variable governs which logging service should be used, choosing between 'rsyslog'
-# or 'journald'(CIS recommendation) will trigger the execution of the associated subsection, as the-best
-# practices are written wholly independent of each other.
-rhel9cis_syslog: journald
-
-## Control 6.2.1.3 - Ensure journald log rotation is configured per site policy
+## Control 6.1.1.4 - Ensure journald log rotation is configured per site policy
 # Current variable configures the max amount of disk space the logs will use(thus, journal files
 # will not grow without bounds)
 # The variables below related to journald, please set these to your site specific values
@@ -1170,18 +1192,18 @@ rhel9cis_syslog: journald
 # Specify values in bytes or use K, M, G, T, P, E as units for the specified sizes.
 # See https://www.freedesktop.org/software/systemd/man/journald.conf.html for more information.
 rhel9cis_journald_systemmaxuse: 10M
-## Control 6.2.1.3 - Ensure journald log rotation is configured per site policy
+## Control 6.1.1.4 - Ensure journald log rotation is configured per site policy
 # Current variable configures the amount of disk space to keep free for other uses.
-rhel9cis_journald_systemkeepfree: 100G
-## Control 6.2.1.3 - Ensure journald log rotation is configured per site policy
+rhel9cis_journald_systemkeepfree: 500M
+## Control 6.1.1.4 - Ensure journald log rotation is configured per site policy
 # This variable configures how much disk space the journal may use up at most.
 # Similar with 'rhel9cis_journald_systemmaxuse', but related to runtime space.
 rhel9cis_journald_runtimemaxuse: 10M
-## Control 6.2.1.3 - Ensure journald log rotation is configured per site policy
+## Control 6.1.1.4 - Ensure journald log rotation is configured per site policy
 # This variable configures the actual amount of disk space to keep free
 # Similar with 'rhel9cis_journald_systemkeepfree', but related to runtime space.
-rhel9cis_journald_runtimekeepfree: 100G
-## Control 6.2.1.3 - Ensure journald log rotation is configured per site policy
+rhel9cis_journald_runtimekeepfree: 50M
+## Control 6.1.1.4 - Ensure journald log rotation is configured per site policy
 # Current variable governs the settings for log retention(how long the log files will be kept).
 # Thus, it specifies the maximum time to store entries in a single journal
 # file before rotating to the next one. Set to 0 to turn off this feature.
@@ -1191,29 +1213,6 @@ rhel9cis_journald_runtimekeepfree: 100G
 # ATTENTION: Uncomment the keyword below when values are set!
 rhel9cis_journald_maxfilesec: 1month
 
-## Control 6.2.2.1.2 - Ensure systemd-journal-remote is configured
-# 'rhel9cis_journal_upload_url' is the ip address to upload the journal entries to
-#  URL value may specify either just the hostname or both the protocol and hostname. 'https' is the default. The port
-#  number may be specified after a colon (":"), otherwise 19532 will be used by default.
-rhel9cis_journal_upload_url: 192.168.50.42
-## The paths below have the default paths/files, but allow user to create custom paths/filenames
-
-## Control 6.2.2.1.2 - Ensure systemd-journal-remote is configured
-# This variable specifies the path to the private key file used by the remote journal
-# server to authenticate itself to the client. This key is used alongside the server's
-# public certificate to establish secure communication.
-rhel9cis_journal_upload_serverkeyfile: "/etc/ssl/private/journal-upload.pem"
-## Control 6.2.2.1.2 - Ensure systemd-journal-remote is configured
-# This variable specifies the path to the public certificate file of the remote journal
-# server. This certificate is used to verify the authenticity of the remote server.
-rhel9cis_journal_servercertificatefile: "/etc/ssl/certs/journal-upload.pem"
-## Control 6.2.2.1.2 - Ensure systemd-journal-remote is configured
-# This variable specifies the path to a file containing one or more public certificates
-# of certificate authorities (CAs) that the client trusts. These trusted certificates are used
-# to validate the authenticity of the remote server's certificate.
-rhel9cis_journal_trustedcertificatefile: "/etc/ssl/ca/trusted.pem"
-# ATTENTION: Uncomment the keyword below when values are set!
-
 # Control 6.2.3.x - Ensure rsyslog is not configured to receive logs from a remote client
 # This variable expresses whether the system is used as a log server or not. If set to:
 #  - 'false', current system will act as a log CLIENT, thus it should NOT receive data from other hosts.
@@ -1221,48 +1220,72 @@ rhel9cis_journal_trustedcertificatefile: "/etc/ssl/ca/trusted.pem"
 # from local attacks on remote clients)
 rhel9cis_system_is_log_server: false
 
-## Control 6.2.3.5 | PATCH | Ensure logging is configured
+## Control 6.1.2.8 | PATCH | Ensure logging is configured
 # This variable governs if current Ansible role should manage syslog settings
 # in /etc/rsyslog.conf file, namely mail, news and misc(warn, messages)
 rhel9cis_rsyslog_ansiblemanaged: true
 
-## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.9 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable governs if 'rsyslog' service should be automatically configured to forward messages to a
 # remote log server. If set to 'false', the configuration of the 'omfwd' plugin, used to provide forwarding
 # over UDP or TCP, will not be performed.
 rhel9cis_remote_log_server: false
-## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.9 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the value of the 'target' parameter to be configured when enabling
 # forwarding syslog messages to a remote log server, thus configuring the actual FQDN/IP address of the
 # destination server. For this value to be reflected in the configuration, the variable which enables the
 # automatic configuration of rsyslog forwarding must be enabled('rhel9cis_remote_log_server: true').
 rhel9cis_remote_log_host: logagg.example.com
-## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.9 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the value of the 'port' parameter to be configured when enabling
 # forwarding syslog messages to a remote log server. The default value for this destination port is 514.
 # For this value to be reflected in the configuration, the variable which enables the
 # automatic configuration of rsyslog forwarding must be enabled('rhel9cis_remote_log_server: true').
 rhel9cis_remote_log_port: 514
-## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.9 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the value("TCP"/"UDP") of the 'protocol' parameter to be configured when enabling
 # forwarding syslog messages to a remote log server. The default value for the 'omfwd' plug-in is UDP.
 # For this value to be reflected in the configuration, the variable which enables the
 # automatic configuration of rsyslog forwarding must be enabled('rhel9cis_remote_log_server: true').
 rhel9cis_remote_log_protocol: tcp
-## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.9 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable governs how often an action is retried(value is passed to 'action.resumeRetryCount' parameter) before
 # it is considered to have failed(that roughly translates to discarded messages). The default value is 0, but
 # when set to "-1"(eternal), this setting would prevent rsyslog from dropping messages when retrying to connect
 # if server is not responding. For this value to be reflected in the configuration, the variable which enables the
 # automatic configuration of rsyslog forwarding must be enabled('rhel9cis_remote_log_server: true').
 rhel9cis_remote_log_retrycount: 100
-## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.9 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the maximum number of messages that can be hold(value is passed to 'queue.size' parameter).
 # For this value to be reflected in the configuration, the variable which enables the automatic configuration
 # of rsyslog forwarding must be enabled('rhel9cis_remote_log_server: true').
 rhel9cis_remote_log_queuesize: 1000
 
-## Control 6.2.3.8 rsyslog rotate
+## Controls 6.1.2.10-6.1.2.13 - rsyslog TLS forwarding
+# Forward logs over TLS. Only used when rhel9cis_remote_log_server is true.
+# When true, the 6.1.2.9 forwarding action is written with the TLS stream driver settings below
+# and on rhel9cis_remote_log_tls_port instead of rhel9cis_remote_log_port/protocol.
+rhel9cis_remote_log_tls: false
+## Control 6.1.2.10 - Ensure a rsyslog TLS network stream driver is installed
+# TLS network stream driver: gtls (installs rsyslog-gnutls, CIS default) or ossl (installs rsyslog-openssl)
+rhel9cis_remote_log_tls_driver: gtls
+## Control 6.1.2.11 - Ensure rsyslog network forwarding uses TLS
+# Port of the syslog-over-TLS listener on the remote log host. CIS expects 6514.
+rhel9cis_remote_log_tls_port: 6514
+# StreamDriverAuthMode for the forwarding action. x509/name is recommended; anon is not.
+rhel9cis_remote_log_tls_authmode: x509/name
+# StreamDriverPermittedPeers - the certificate name(s) of the remote log host
+rhel9cis_remote_log_tls_permitted_peers: "{{ rhel9cis_remote_log_host }}"
+## Control 6.1.2.12 - Ensure rsyslog TLS CA certificate is configured
+# CA file that signed the log server certificate (global DefaultNetstreamDriverCAFile).
+# A non-default path needs an SELinux cert_t label.
+rhel9cis_remote_log_tls_cafile: /etc/pki/tls/certs/ca-bundle.crt
+## Control 6.1.2.13 - Ensure rsyslog TLS client certificate is configured
+# Client certificate and private key for mutual TLS. Leave empty to skip; the control then warns.
+rhel9cis_remote_log_tls_certfile: ''
+rhel9cis_remote_log_tls_keyfile: ''
+
+## Control 6.1.2.14 rsyslog rotate
 # This variable configures whether to set your own rsyslog logrotate setting alternate to logrotate default settings
 # Please refer to logrotate options to match your site requirements
 # This sets when to rotate
@@ -1282,7 +1305,13 @@ rhel9cis_rsyslog_logrotate_create: true
 # Uncomment and add the required options e.g. mode owner group
 # rhel9cis_rsyslog_logrotate_create_opts:
 
-##  Control 6.3.2.1 - Ensure audit_backlog_limit is sufficient
+## Control 6.1.2.14 - Ensure logrotate is configured
+# maxage (days) set in /etc/logrotate.conf; CIS baseline is 90.
+# The schedule, rotate count, compress and create lines in /etc/logrotate.conf reuse
+# rhel9cis_rsyslog_logrotate_rotated_when / _rotatation_keep / _compress / _create.
+rhel9cis_logrotate_maxage: 90
+
+##  Control 6.2.2.1 - Ensure audit_backlog_limit is sufficient
 # This variable represents the audit backlog limit, i.e., the maximum number of audit records that the
 # system can buffer in memory, if the audit subsystem is unable to process them in real-time.
 # Buffering in memory is useful in situations, where the audit system is overwhelmed
@@ -1291,13 +1320,13 @@ rhel9cis_rsyslog_logrotate_create: true
 rhel9cis_audit_back_log_limit: 8192
 
 ## Controls 6.3.2.x - What to do when log files fill up
-## Control 6.3.2.1 - Ensure audit log storage size is configured
+## Control 6.2.2.1 - Ensure audit log storage size is configured
 # This variable specifies the maximum size in MB that an audit log file can reach
 # before it is archived or deleted to make space for the new audit data.
 # This should be set based on your sites policy. CIS does not provide a specific value.
 rhel9cis_auditd_max_log_file_size: 10
 
-## Control 6.3.2.2
+## Control 6.2.2.2
 # This variable determines what action the audit system should take when the maximum
 # size of a log file is reached.
 # The variable can have the following possible values:
@@ -1309,7 +1338,7 @@ rhel9cis_auditd_max_log_file_size: 10
 # CIS prescribes the value `keep_logs`.
 rhel9cis_auditd_max_log_file_action: keep_logs
 
-## Control 6.3.2.3
+## Control 6.2.2.3
 # This variable determines how the system should act in case of issues with disk
 # The disk_full_action parameter tells the system what action to take when no free space is available on the partition that holds the audit log files.
 # Valid values are ignore, syslog, rotate, exec, suspend, single, and halt.
@@ -1329,7 +1358,7 @@ rhel9cis_auditd_max_log_file_action: keep_logs
 rhel9cis_auditd_disk_full_action: halt
 rhel9cis_auditd_disk_error_action: syslog
 
-# Control 6.3.2.4
+# Control 6.2.2.4
 # Wait to do when space left is low.
 # The space_left_action parameter tells the system what action to take when the system has detected that it is starting to get low on disk space.
 # Valid values are ignore, syslog, rotate, email, exec, suspend, single, and halt.
@@ -1341,7 +1370,7 @@ rhel9cis_auditd_admin_space_left_action: halt
 # This value governs if the below extra-vars for auditd should be used by the role
 rhel9cis_auditd_extra_conf_usage: false
 
-# 6.3.3.x allow exceptions for UID in auditd config
+# 6.2.3.x allow exceptions for UID in auditd config
 ## Advanced option found in auditd post
 # This variable governs if defining user exceptions for auditd logging is acceptable.
 rhel9cis_allow_auditd_uid_user_exclusions: false
@@ -1349,7 +1378,7 @@ rhel9cis_allow_auditd_uid_user_exclusions: false
 rhel9cis_auditd_uid_exclude:
   - 1999
 
-  # 6.3.3.6 exclude listed mountpoints from the find command to locate privileged binaries
+  # 6.2.3.10 exclude listed mountpoints from the find command to locate privileged binaries
 # Allows operator to exclude mounted devices from being considered as within scope to find privileged binaries; mainly in the case of
 # external/temporary mounted USB drives.
 #   rhel9cis_priv_command_excluded_mounts: ["/mnt/backup_disk", "/mnt/usb_external_storage"]

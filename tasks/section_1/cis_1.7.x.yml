@@ -1,28 +1,65 @@
 ---
 
-- name: "1.7.1 | PATCH | Ensure message of the day is configured properly"
+- name: "1.7.1 | PATCH | Ensure /etc/motd is configured"
   when: rhel9cis_rule_1_7_1
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - banner
     - patch
     - rule_1.7.1
     - NIST800-53R5_CM-1
     - NIST800-53R5_CM-3
     - NIST800-53R5_CM-6
-  ansible.builtin.template:
-    src: etc/motd.j2
-    dest: /etc/motd
-    owner: root
-    group: root
-    mode: 'u-x,go-wx'
+  block:
+    - name: "1.7.1 | PATCH | Ensure /etc/motd is configured | motd"
+      ansible.builtin.template:
+        src: etc/motd.j2
+        dest: /etc/motd
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
 
-- name: "1.7.2 | PATCH | Ensure local login warning banner is configured properly"
+    - name: "1.7.1 | AUDIT | Ensure /etc/motd is configured | Check motd files for system information"
+      ansible.builtin.shell: |
+        set -o pipefail
+        l_os="$(grep -Po '^ID="?\K[^"]+' /etc/os-release)|$(grep -Po '^NAME="?\K[^"]+' /etc/os-release)"
+        for l_file in /etc/motd /run/motd /usr/lib/motd /etc/motd.d/* /run/motd.d/* /usr/lib/motd.d/*; do
+          [ -f "$l_file" ] || continue
+          l_name="$(basename "$l_file")"
+          case "$l_file" in
+            /run/motd.d/*) [ -e "/etc/motd.d/$l_name" ] && continue ;;
+            /usr/lib/motd.d/*) { [ -e "/etc/motd.d/$l_name" ] || [ -e "/run/motd.d/$l_name" ]; } && continue ;;
+          esac
+          grep -Psil -- '(\\[mrsv]|\b('"$l_os"')\b)' "$l_file" || true
+        done
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
+      changed_when: false
+      check_mode: false
+      failed_when: discovered_motd_d_sysinfo.rc not in [ 0, 1, 2 ]
+      register: discovered_motd_d_sysinfo
+
+    - name: "1.7.1 | AUDIT | Ensure /etc/motd is configured | Warn if motd.d contains system information"
+      when: discovered_motd_d_sysinfo.stdout | length > 0
+      ansible.builtin.debug:
+        msg: "{{ ['Warning!! The following motd files contain OS information or escape sequences. Review against site policy'] + discovered_motd_d_sysinfo.stdout_lines }}"
+
+    - name: "1.7.1 | AUDIT | Ensure /etc/motd is configured | Capture warning"
+      when: discovered_motd_d_sysinfo.stdout | length > 0
+      ansible.builtin.import_tasks:
+        file: warning_facts.yml
+      vars:
+        warn_control_id: '1.7.1'
+
+- name: "1.7.2 | PATCH | Ensure /etc/issue is configured"
   when: rhel9cis_rule_1_7_2
   tags:
     - level1-server
     - level1-workstation
+    - automated
+    - banner
     - patch
     - rule_1.7.2
     - NIST800-53R5_CM-1
@@ -35,11 +72,12 @@
     group: root
     mode: 'go-wx'
 
-- name: "1.7.3 | PATCH | Ensure remote login warning banner is configured properly"
+- name: "1.7.3 | PATCH | Ensure /etc/issue.net is configured"
   when: rhel9cis_rule_1_7_3
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - banner
     - patch
     - rule_1.7.3
@@ -58,6 +96,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - perms
     - patch
     - rule_1.7.4
@@ -74,6 +113,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - perms
     - patch
     - rule_1.7.5
@@ -90,6 +130,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - perms
     - patch
     - rule_1.7.6

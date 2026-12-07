@@ -10,7 +10,7 @@ audit_cmd_timeout: 120000
 # you will need to access to either github or the file already downloaded
 get_audit_binary_method: download
 
-# Allow audit to setup the requirements including installing git (if option chosen and downloading and adding goss binary to system)
+# Allow audit to setup the requirements including installing git (if option chosen and downloading and adding the syver binary to system)
 setup_audit: false
 
 # enable audits to run - this runs the audit and get the latest content
@@ -40,7 +40,7 @@ audit_output_destination: /opt/audit_summaries/
 ## e.g copy from ansible control node to remote host
 audit_bin_copy_location: /some/accessible/path
 
-# Ability to limit the number of concurrent processes used by goss (default 50)
+# Ability to limit the number of concurrent processes used by the audit binary (syver) (default 50)
 audit_max_concurrent: 50
 
 # how to get audit files onto host options
@@ -65,19 +65,32 @@ audit_conf_dest: "/opt"
 audit_log_dir: '/opt'
 
 ### options below this line don't often need changing but can be if your environment requires it
-# - e.g. timeout for long running cmds, location of goss binary if using copy method, url for goss binary if using download method etc. ###
+# - e.g. timeout for long running cmds, location of the syver binary if using copy method, url for the syver binary if using download method etc. ###
 
 # if get_audit_binary_method == download change accordingly
-audit_bin_url: "https://github.com/krameff/goss/releases/download/{{ audit_bin_version.release }}/goss-linux-"
+# Syver (https://github.com/krameff/syver) is the audit binary - signed and regularly updated
+audit_bin_release_url: "https://github.com/krameff/syver/releases/download/{{ audit_bin_version.release }}/"
+audit_bin_url: "{{ audit_bin_release_url }}syver-linux-"
 
-### Goss Audit Benchmark file ###
+# Optional: verify the release signature before the binary is downloaded (off by default).
+# When true the role downloads the release SHA256SUMS, its RSA signature and the RSA signing key from
+# audit_bin_release_url, verifies the signature with gpg (part of the base OS) against the fingerprint below,
+# and checks the signed file lists the pinned checksum. The RSA key is used as FIPS mode rejects the Ed25519 key.
+# If audit_bin_url points at a mirror, mirror these files too.
+audit_bin_verify_signature: false
+audit_bin_signing_key_fingerprint: AC1C7F6FEC28F09F8DCF352DDBEADDD13E62F866  # pragma: allowlist secret gitleaks:allow
+audit_bin_signing_key_file: krameff-syver-key-rsa.asc
+audit_bin_sums_file: "syver_{{ audit_bin_version.release | regex_replace('^v', '') }}_SHA256SUMS"
+audit_bin_sums_sig_file: "{{ audit_bin_sums_file }}.rsa.sig"
+
+### Audit Benchmark content ###
 ## managed by the control audit_content
 # git
 audit_file_git: "https://github.com/ansible-lockdown/{{ benchmark }}-Audit.git"
 audit_git_version: "benchmark_{{ benchmark_version }}"
 
-## Goss configuration information
-# Where the goss audit configuration will be stored - NOTE benchmark-audit is expected
+## Audit configuration information
+# Where the audit configuration will be stored - NOTE benchmark-audit is expected
 audit_conf_dir: "{{ audit_conf_dest | default('/opt') }}/{{ benchmark }}-Audit"
 
 # If changed these can affect other products
@@ -88,11 +101,11 @@ post_audit_outfile: "{{ audit_log_dir }}/{{ ansible_facts['hostname'] }}-{{ benc
 
 ### Audit binary settings ###
 audit_bin_version:
-  release: v0.5.0
-  AMD64_checksum: 'sha256:1371df12806586e4c6b122a22e1dbc2b9008160099eaf2816d139cc825ffc40a'
-  ARM64_checksum: 'sha256:d34fae1b2e33bbe2f461418891c88dd636f212a0a2d4bb0601111a8dfa09efa2'
+  release: v0.22.0
+  AMD64_checksum: 'sha256:5fe433ea0b38abd92d46f6e33b3f0d9e118202e224ff820f31b588d3b7ee840a'
+  ARM64_checksum: 'sha256:42e214f579e3b2f2687910bc2183428233aaef7c77d52ef7919d3b62a056778b'
 audit_bin_path: /usr/local/bin/
-audit_bin: "{{ audit_bin_path }}goss"
+audit_bin: "{{ audit_bin_path }}syver"
 audit_format: json
 
 audit_vars_path: "{{ audit_conf_dir }}/vars/{{ ansible_facts['hostname'] }}.yml"

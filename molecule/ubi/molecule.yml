@@ -8,7 +8,7 @@ driver:
 platforms:
   - name: rhel9-cis-ubi
     image: redhat/ubi9-init:latest
-    platform: linux/arm64
+    platform: ${MOLECULE_DOCKER_PLATFORM:-linux/arm64}
     pre_build_image: true
     command: /usr/sbin/init
     privileged: true

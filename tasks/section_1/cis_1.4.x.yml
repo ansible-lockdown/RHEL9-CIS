@@ -7,6 +7,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - grub
     - patch
     - rule_1.4.1
@@ -36,10 +37,11 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - grub
     - patch
+    - NIST800-53R5_CM-6
     - rule_1.4.2
-    - NIST800-53R5_AC-3
   block:
     - name: "1.4.2 | AUDIT | Ensure access to bootloader config is configured | Find grub config files"
       ansible.builtin.find:
@@ -89,3 +91,111 @@
             line: \1{{ discovered_efi_fstab.stdout + efi_mount_opts_addition }}\2
             backrefs: true
           notify: Remount /boot/efi
+
+- name: "1.4.3 | PATCH | Ensure authentication is required when booting into rescue mode"
+  when: rhel9cis_rule_1_4_3
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - systemd
+    - rule_1.4.3
+    - NIST800-53R5_AC-3
+  block:
+    - name: "1.4.3 | PATCH | Ensure authentication is required when booting into rescue mode | Drop-in directory"
+      ansible.builtin.file:
+        path: /etc/systemd/system/rescue.service.d
+        owner: root
+        group: root
+        mode: 'go-w'
+        state: directory
+
+    - name: "1.4.3 | PATCH | Ensure authentication is required when booting into rescue mode | Require sulogin"
+      ansible.builtin.template:
+        src: etc/systemd/system/sulogin/00-require-auth.conf.j2
+        dest: /etc/systemd/system/rescue.service.d/00-require-auth.conf
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
+      vars:
+        sulogin_target: rescue
+      notify: Systemd daemon reload
+
+- name: "1.4.4 | PATCH | Ensure authentication is required when booting into emergency mode"
+  when: rhel9cis_rule_1_4_4
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - systemd
+    - rule_1.4.4
+    - NIST800-53R5_AC-3
+  block:
+    - name: "1.4.4 | PATCH | Ensure authentication is required when booting into emergency mode | Drop-in directory"
+      ansible.builtin.file:
+        path: /etc/systemd/system/emergency.service.d
+        owner: root
+        group: root
+        mode: 'go-w'
+        state: directory
+
+    - name: "1.4.4 | PATCH | Ensure authentication is required when booting into emergency mode | Require sulogin"
+      ansible.builtin.template:
+        src: etc/systemd/system/sulogin/00-require-auth.conf.j2
+        dest: /etc/systemd/system/emergency.service.d/00-require-auth.conf
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
+      vars:
+        sulogin_target: emergency
+      notify: Systemd daemon reload
+
+- name: "1.4.5 | PATCH | Ensure systemd ability to spawn an interactive boot process is disabled"
+  when:
+    - rhel9cis_rule_1_4_5
+    - not system_is_container
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - grub
+    - rule_1.4.5
+    - NIST800-53R5_CM-6
+  block:
+    - name: "1.4.5 | AUDIT | Ensure systemd ability to spawn an interactive boot process is disabled | Boot entries with confirm_spawn"
+      ansible.builtin.shell: |
+        set -o pipefail
+        grubby --info=ALL | grep -E '^\s*args=' | grep -c 'systemd.confirm_spawn'
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
+      changed_when: false
+      check_mode: false
+      failed_when: discovered_grubby_confirm_spawn.rc not in [ 0, 1 ]
+      register: discovered_grubby_confirm_spawn
+
+    - name: "1.4.5 | PATCH | Ensure systemd ability to spawn an interactive boot process is disabled | Remove from boot entries"
+      when: discovered_grubby_confirm_spawn.stdout | int > 0
+      ansible.builtin.command: grubby --update-kernel=ALL --remove-args=systemd.confirm_spawn
+      changed_when: true
+
+    - name: "1.4.5 | PATCH | Ensure systemd ability to spawn an interactive boot process is disabled | Remove from default grub"
+      ansible.builtin.replace:
+        path: /etc/default/grub
+        regexp: '^(GRUB_CMDLINE_LINUX(?:_DEFAULT)?=.*?)[ \t]*\bsystemd\.confirm_spawn(?:=[^\s"]*)?(.*)$'
+        replace: '\1\2'
+      notify: Grub2cfg
+
+    - name: "1.4.5 | AUDIT | Ensure systemd ability to spawn an interactive boot process is disabled | Check kernel cmdline file"
+      ansible.builtin.stat:
+        path: /etc/kernel/cmdline
+      register: discovered_kernel_cmdline_file
+
+    - name: "1.4.5 | PATCH | Ensure systemd ability to spawn an interactive boot process is disabled | Remove from kernel cmdline file"
+      when: discovered_kernel_cmdline_file.stat.exists
+      ansible.builtin.replace:
+        path: /etc/kernel/cmdline
+        regexp: '[ \t]*\bsystemd\.confirm_spawn(?:=\S*)?'
+        replace: ''

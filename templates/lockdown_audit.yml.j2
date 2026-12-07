@@ -46,9 +46,8 @@ benchmark: RHEL9-CIS
 # PLEASE NOTE: These work in coordination with the section # group variables and tags.
 # You must enable an entire section in order for the variables below to take effect.
 
-# Section 1 is Initial setup (FileSystem Configuration, Configure Software Updates, Filesystem Integrity Checking, Secure Boot Settings,
-# Additional Process Hardening, Mandatory Access Control, Command Line Warning Banners, and GNOME Display Manager)
-# Filesystem kernel modules
+# Section 1 - Initial Setup
+## 1.1.1 Filesystem kernel modules
 rhel9cis_rule_1_1_1_1: {{ rhel9cis_rule_1_1_1_1 }}
 rhel9cis_rule_1_1_1_2: {{ rhel9cis_rule_1_1_1_2 }}
 rhel9cis_rule_1_1_1_3: {{ rhel9cis_rule_1_1_1_3 }}
@@ -58,51 +57,50 @@ rhel9cis_rule_1_1_1_6: {{ rhel9cis_rule_1_1_1_6 }}
 rhel9cis_rule_1_1_1_7: {{ rhel9cis_rule_1_1_1_7 }}
 rhel9cis_rule_1_1_1_8: {{ rhel9cis_rule_1_1_1_8 }}
 rhel9cis_rule_1_1_1_9: {{ rhel9cis_rule_1_1_1_9 }}
-# Filesystems
-# /tmp
+rhel9cis_rule_1_1_1_10: {{ rhel9cis_rule_1_1_1_10 }}
+rhel9cis_rule_1_1_1_11: {{ rhel9cis_rule_1_1_1_11 }}
+## 1.1.2.1 /tmp
 rhel9cis_rule_1_1_2_1_1: {{ rhel9cis_rule_1_1_2_1_1 }}
 rhel9cis_rule_1_1_2_1_2: {{ rhel9cis_rule_1_1_2_1_2 }}
 rhel9cis_rule_1_1_2_1_3: {{ rhel9cis_rule_1_1_2_1_3 }}
 rhel9cis_rule_1_1_2_1_4: {{ rhel9cis_rule_1_1_2_1_4 }}
-# /dev/shm
+## 1.1.2.2 /dev/shm
 rhel9cis_rule_1_1_2_2_1: {{ rhel9cis_rule_1_1_2_2_1 }}
 rhel9cis_rule_1_1_2_2_2: {{ rhel9cis_rule_1_1_2_2_2 }}
 rhel9cis_rule_1_1_2_2_3: {{ rhel9cis_rule_1_1_2_2_3 }}
 rhel9cis_rule_1_1_2_2_4: {{ rhel9cis_rule_1_1_2_2_4 }}
-# /home
+## 1.1.2.3 /home
 rhel9cis_rule_1_1_2_3_1: {{ rhel9cis_rule_1_1_2_3_1 }}
 rhel9cis_rule_1_1_2_3_2: {{ rhel9cis_rule_1_1_2_3_2 }}
 rhel9cis_rule_1_1_2_3_3: {{ rhel9cis_rule_1_1_2_3_3 }}
-# /var
+## 1.1.2.4 /var
 rhel9cis_rule_1_1_2_4_1: {{ rhel9cis_rule_1_1_2_4_1 }}
 rhel9cis_rule_1_1_2_4_2: {{ rhel9cis_rule_1_1_2_4_2 }}
 rhel9cis_rule_1_1_2_4_3: {{ rhel9cis_rule_1_1_2_4_3 }}
-# /var/tmp
+## 1.1.2.5 /var/tmp
 rhel9cis_rule_1_1_2_5_1: {{ rhel9cis_rule_1_1_2_5_1 }}
 rhel9cis_rule_1_1_2_5_2: {{ rhel9cis_rule_1_1_2_5_2 }}
 rhel9cis_rule_1_1_2_5_3: {{ rhel9cis_rule_1_1_2_5_3 }}
 rhel9cis_rule_1_1_2_5_4: {{ rhel9cis_rule_1_1_2_5_4 }}
-# /var/log
+## 1.1.2.6 /var/log
 rhel9cis_rule_1_1_2_6_1: {{ rhel9cis_rule_1_1_2_6_1 }}
 rhel9cis_rule_1_1_2_6_2: {{ rhel9cis_rule_1_1_2_6_2 }}
 rhel9cis_rule_1_1_2_6_3: {{ rhel9cis_rule_1_1_2_6_3 }}
 rhel9cis_rule_1_1_2_6_4: {{ rhel9cis_rule_1_1_2_6_4 }}
-# /var/log/audit
+## 1.1.2.7 /var/log/audit
 rhel9cis_rule_1_1_2_7_1: {{ rhel9cis_rule_1_1_2_7_1 }}
 rhel9cis_rule_1_1_2_7_2: {{ rhel9cis_rule_1_1_2_7_2 }}
 rhel9cis_rule_1_1_2_7_3: {{ rhel9cis_rule_1_1_2_7_3 }}
 rhel9cis_rule_1_1_2_7_4: {{ rhel9cis_rule_1_1_2_7_4 }}
-
-# Package Mgmt
-# Config Pkg Repos
+## 1.2.1 Package management
 rhel9cis_rule_1_2_1_1: {{ rhel9cis_rule_1_2_1_1 }}
 rhel9cis_rule_1_2_1_2: {{ rhel9cis_rule_1_2_1_2 }}
 rhel9cis_rule_1_2_1_3: {{ rhel9cis_rule_1_2_1_3 }}
 rhel9cis_rule_1_2_1_4: {{ rhel9cis_rule_1_2_1_4 }}
-# Package updates
+rhel9cis_rule_1_2_1_5: {{ rhel9cis_rule_1_2_1_5 }}
+## 1.2.2 Package updates
 rhel9cis_rule_1_2_2_1: {{ rhel9cis_rule_1_2_2_1 }}
-
-# Selinux
+## 1.3.1 SELinux
 rhel9cis_rule_1_3_1_1: {{ rhel9cis_rule_1_3_1_1 }}
 rhel9cis_rule_1_3_1_2: {{ rhel9cis_rule_1_3_1_2 }}
 rhel9cis_rule_1_3_1_3: {{ rhel9cis_rule_1_3_1_3 }}
@@ -111,18 +109,24 @@ rhel9cis_rule_1_3_1_5: {{ rhel9cis_rule_1_3_1_5 }}
 rhel9cis_rule_1_3_1_6: {{ rhel9cis_rule_1_3_1_6 }}
 rhel9cis_rule_1_3_1_7: {{ rhel9cis_rule_1_3_1_7 }}
 rhel9cis_rule_1_3_1_8: {{ rhel9cis_rule_1_3_1_8 }}
-
-# Bootloader
+## 1.4 Bootloader
 rhel9cis_rule_1_4_1: {{ rhel9cis_rule_1_4_1 }}
 rhel9cis_rule_1_4_2: {{ rhel9cis_rule_1_4_2 }}
-
-# Additional Process Hardening
+rhel9cis_rule_1_4_3: {{ rhel9cis_rule_1_4_3 }}
+rhel9cis_rule_1_4_4: {{ rhel9cis_rule_1_4_4 }}
+rhel9cis_rule_1_4_5: {{ rhel9cis_rule_1_4_5 }}
+## 1.5 Additional process hardening
 rhel9cis_rule_1_5_1: {{ rhel9cis_rule_1_5_1 }}
 rhel9cis_rule_1_5_2: {{ rhel9cis_rule_1_5_2 }}
 rhel9cis_rule_1_5_3: {{ rhel9cis_rule_1_5_3 }}
 rhel9cis_rule_1_5_4: {{ rhel9cis_rule_1_5_4 }}
-
-# Config system wide Crypto
+rhel9cis_rule_1_5_5: {{ rhel9cis_rule_1_5_5 }}
+rhel9cis_rule_1_5_6: {{ rhel9cis_rule_1_5_6 }}
+rhel9cis_rule_1_5_7: {{ rhel9cis_rule_1_5_7 }}
+rhel9cis_rule_1_5_8: {{ rhel9cis_rule_1_5_8 }}
+rhel9cis_rule_1_5_9: {{ rhel9cis_rule_1_5_9 }}
+rhel9cis_rule_1_5_10: {{ rhel9cis_rule_1_5_10 }}
+## 1.6 System wide crypto policy
 rhel9cis_rule_1_6_1: {{ rhel9cis_rule_1_6_1 }}
 rhel9cis_rule_1_6_2: {{ rhel9cis_rule_1_6_2 }}
 rhel9cis_rule_1_6_3: {{ rhel9cis_rule_1_6_3 }}
@@ -130,16 +134,14 @@ rhel9cis_rule_1_6_4: {{ rhel9cis_rule_1_6_4 }}
 rhel9cis_rule_1_6_5: {{ rhel9cis_rule_1_6_5 }}
 rhel9cis_rule_1_6_6: {{ rhel9cis_rule_1_6_6 }}
 rhel9cis_rule_1_6_7: {{ rhel9cis_rule_1_6_7 }}
-
-# Command line warning banners
+## 1.7 Command line warning banners
 rhel9cis_rule_1_7_1: {{ rhel9cis_rule_1_7_1 }}
 rhel9cis_rule_1_7_2: {{ rhel9cis_rule_1_7_2 }}
 rhel9cis_rule_1_7_3: {{ rhel9cis_rule_1_7_3 }}
 rhel9cis_rule_1_7_4: {{ rhel9cis_rule_1_7_4 }}
 rhel9cis_rule_1_7_5: {{ rhel9cis_rule_1_7_5 }}
 rhel9cis_rule_1_7_6: {{ rhel9cis_rule_1_7_6 }}
-
-# Gnome Display Manager
+## 1.8 GNOME Display Manager
 rhel9cis_rule_1_8_1: {{ rhel9cis_rule_1_8_1 }}
 rhel9cis_rule_1_8_2: {{ rhel9cis_rule_1_8_2 }}
 rhel9cis_rule_1_8_3: {{ rhel9cis_rule_1_8_3 }}
@@ -147,12 +149,9 @@ rhel9cis_rule_1_8_4: {{ rhel9cis_rule_1_8_4 }}
 rhel9cis_rule_1_8_5: {{ rhel9cis_rule_1_8_5 }}
 rhel9cis_rule_1_8_6: {{ rhel9cis_rule_1_8_6 }}
 rhel9cis_rule_1_8_7: {{ rhel9cis_rule_1_8_7 }}
-rhel9cis_rule_1_8_8: {{ rhel9cis_rule_1_8_8 }}
-rhel9cis_rule_1_8_9: {{ rhel9cis_rule_1_8_9 }}
-rhel9cis_rule_1_8_10: {{ rhel9cis_rule_1_8_10 }}
 
-# Section 2 rules are controlling Services (Special Purpose Services, and service clients)
-## Configure Server Services
+# Section 2 - Services
+## 2.1 Server services
 rhel9cis_rule_2_1_1: {{ rhel9cis_rule_2_1_1 }}
 rhel9cis_rule_2_1_2: {{ rhel9cis_rule_2_1_2 }}
 rhel9cis_rule_2_1_3: {{ rhel9cis_rule_2_1_3 }}
@@ -175,21 +174,17 @@ rhel9cis_rule_2_1_19: {{ rhel9cis_rule_2_1_19 }}
 rhel9cis_rule_2_1_20: {{ rhel9cis_rule_2_1_20 }}
 rhel9cis_rule_2_1_21: {{ rhel9cis_rule_2_1_21 }}
 rhel9cis_rule_2_1_22: {{ rhel9cis_rule_2_1_22 }}
-
-## Configure Client Services
+rhel9cis_rule_2_1_23: {{ rhel9cis_rule_2_1_23 }}
+## 2.2 Client services
 rhel9cis_rule_2_2_1: {{ rhel9cis_rule_2_2_1 }}
 rhel9cis_rule_2_2_2: {{ rhel9cis_rule_2_2_2 }}
 rhel9cis_rule_2_2_3: {{ rhel9cis_rule_2_2_3 }}
 rhel9cis_rule_2_2_4: {{ rhel9cis_rule_2_2_4 }}
-rhel9cis_rule_2_2_5: {{ rhel9cis_rule_2_2_5 }}
-
-## Configure Time Synchronization
+## 2.3 Time synchronization
 rhel9cis_rule_2_3_1: {{ rhel9cis_rule_2_3_1 }}
 rhel9cis_rule_2_3_2: {{ rhel9cis_rule_2_3_2 }}
 rhel9cis_rule_2_3_3: {{ rhel9cis_rule_2_3_3 }}
-
-## Job Schedulers
-### cron
+## 2.4.1 cron
 rhel9cis_rule_2_4_1_1: {{ rhel9cis_rule_2_4_1_1 }}
 rhel9cis_rule_2_4_1_2: {{ rhel9cis_rule_2_4_1_2 }}
 rhel9cis_rule_2_4_1_3: {{ rhel9cis_rule_2_4_1_3 }}
@@ -198,48 +193,69 @@ rhel9cis_rule_2_4_1_5: {{ rhel9cis_rule_2_4_1_5 }}
 rhel9cis_rule_2_4_1_6: {{ rhel9cis_rule_2_4_1_6 }}
 rhel9cis_rule_2_4_1_7: {{ rhel9cis_rule_2_4_1_7 }}
 rhel9cis_rule_2_4_1_8: {{ rhel9cis_rule_2_4_1_8 }}
-### at
+rhel9cis_rule_2_4_1_9: {{ rhel9cis_rule_2_4_1_9 }}
+## 2.4.2 at
 rhel9cis_rule_2_4_2_1: {{ rhel9cis_rule_2_4_2_1 }}
 
-# Section 3 Network
-## Network Devices
+# Section 3 - Network
+## 3.1 Network devices
 rhel9cis_rule_3_1_1: {{ rhel9cis_rule_3_1_1 }}
 rhel9cis_rule_3_1_2: {{ rhel9cis_rule_3_1_2 }}
 rhel9cis_rule_3_1_3: {{ rhel9cis_rule_3_1_3 }}
-
-## Network Kernel Modules
+## 3.2 Network kernel modules
 rhel9cis_rule_3_2_1: {{ rhel9cis_rule_3_2_1 }}
 rhel9cis_rule_3_2_2: {{ rhel9cis_rule_3_2_2 }}
 rhel9cis_rule_3_2_3: {{ rhel9cis_rule_3_2_3 }}
 rhel9cis_rule_3_2_4: {{ rhel9cis_rule_3_2_4 }}
-# Network Kernel Parameters
-rhel9cis_rule_3_3_1: {{ rhel9cis_rule_3_3_1 }}
-rhel9cis_rule_3_3_2: {{ rhel9cis_rule_3_3_2 }}
-rhel9cis_rule_3_3_3: {{ rhel9cis_rule_3_3_3 }}
-rhel9cis_rule_3_3_4: {{ rhel9cis_rule_3_3_4 }}
-rhel9cis_rule_3_3_5: {{ rhel9cis_rule_3_3_5 }}
-rhel9cis_rule_3_3_6: {{ rhel9cis_rule_3_3_6 }}
-rhel9cis_rule_3_3_7: {{ rhel9cis_rule_3_3_7 }}
-rhel9cis_rule_3_3_8: {{ rhel9cis_rule_3_3_8 }}
-rhel9cis_rule_3_3_9: {{ rhel9cis_rule_3_3_9 }}
-rhel9cis_rule_3_3_10: {{ rhel9cis_rule_3_3_10 }}
-rhel9cis_rule_3_3_11: {{ rhel9cis_rule_3_3_11 }}
+rhel9cis_rule_3_2_5: {{ rhel9cis_rule_3_2_5 }}
+rhel9cis_rule_3_2_6: {{ rhel9cis_rule_3_2_6 }}
+## 3.3.1 IPv4 kernel parameters
+rhel9cis_rule_3_3_1_1: {{ rhel9cis_rule_3_3_1_1 }}
+rhel9cis_rule_3_3_1_2: {{ rhel9cis_rule_3_3_1_2 }}
+rhel9cis_rule_3_3_1_3: {{ rhel9cis_rule_3_3_1_3 }}
+rhel9cis_rule_3_3_1_4: {{ rhel9cis_rule_3_3_1_4 }}
+rhel9cis_rule_3_3_1_5: {{ rhel9cis_rule_3_3_1_5 }}
+rhel9cis_rule_3_3_1_6: {{ rhel9cis_rule_3_3_1_6 }}
+rhel9cis_rule_3_3_1_7: {{ rhel9cis_rule_3_3_1_7 }}
+rhel9cis_rule_3_3_1_8: {{ rhel9cis_rule_3_3_1_8 }}
+rhel9cis_rule_3_3_1_9: {{ rhel9cis_rule_3_3_1_9 }}
+rhel9cis_rule_3_3_1_10: {{ rhel9cis_rule_3_3_1_10 }}
+rhel9cis_rule_3_3_1_11: {{ rhel9cis_rule_3_3_1_11 }}
+rhel9cis_rule_3_3_1_12: {{ rhel9cis_rule_3_3_1_12 }}
+rhel9cis_rule_3_3_1_13: {{ rhel9cis_rule_3_3_1_13 }}
+rhel9cis_rule_3_3_1_14: {{ rhel9cis_rule_3_3_1_14 }}
+rhel9cis_rule_3_3_1_15: {{ rhel9cis_rule_3_3_1_15 }}
+rhel9cis_rule_3_3_1_16: {{ rhel9cis_rule_3_3_1_16 }}
+rhel9cis_rule_3_3_1_17: {{ rhel9cis_rule_3_3_1_17 }}
+rhel9cis_rule_3_3_1_18: {{ rhel9cis_rule_3_3_1_18 }}
+rhel9cis_rule_3_3_1_19: {{ rhel9cis_rule_3_3_1_19 }}
+rhel9cis_rule_3_3_1_20: {{ rhel9cis_rule_3_3_1_20 }}
+## 3.3.2 IPv6 kernel parameters
+rhel9cis_rule_3_3_2_1: {{ rhel9cis_rule_3_3_2_1 }}
+rhel9cis_rule_3_3_2_2: {{ rhel9cis_rule_3_3_2_2 }}
+rhel9cis_rule_3_3_2_3: {{ rhel9cis_rule_3_3_2_3 }}
+rhel9cis_rule_3_3_2_4: {{ rhel9cis_rule_3_3_2_4 }}
+rhel9cis_rule_3_3_2_5: {{ rhel9cis_rule_3_3_2_5 }}
+rhel9cis_rule_3_3_2_6: {{ rhel9cis_rule_3_3_2_6 }}
+rhel9cis_rule_3_3_2_7: {{ rhel9cis_rule_3_3_2_7 }}
+rhel9cis_rule_3_3_2_8: {{ rhel9cis_rule_3_3_2_8 }}
 
-# Section 4 Firewalls
-## Firewall utility
+# Section 4 - Host based firewall
+## 4.1 firewalld
 rhel9cis_rule_4_1_1: {{ rhel9cis_rule_4_1_1 }}
 rhel9cis_rule_4_1_2: {{ rhel9cis_rule_4_1_2 }}
-## Configure firewalld
-rhel9cis_rule_4_2_1: {{ rhel9cis_rule_4_2_1 }}
-rhel9cis_rule_4_2_2: {{ rhel9cis_rule_4_2_2 }}
-# Configure nftables
-rhel9cis_rule_4_3_1: {{ rhel9cis_rule_4_3_1 }}
-rhel9cis_rule_4_3_2: {{ rhel9cis_rule_4_3_2 }}
-rhel9cis_rule_4_3_3: {{ rhel9cis_rule_4_3_3 }}
-rhel9cis_rule_4_3_4: {{ rhel9cis_rule_4_3_4 }}
+rhel9cis_rule_4_1_3: {{ rhel9cis_rule_4_1_3 }}
+rhel9cis_rule_4_1_4: {{ rhel9cis_rule_4_1_4 }}
+rhel9cis_rule_4_1_5: {{ rhel9cis_rule_4_1_5 }}
+rhel9cis_rule_4_1_6: {{ rhel9cis_rule_4_1_6 }}
+rhel9cis_rule_4_1_7: {{ rhel9cis_rule_4_1_7 }}
+rhel9cis_rule_4_1_8: {{ rhel9cis_rule_4_1_8 }}
+rhel9cis_rule_4_1_9: {{ rhel9cis_rule_4_1_9 }}
+rhel9cis_rule_4_1_10: {{ rhel9cis_rule_4_1_10 }}
+rhel9cis_rule_4_1_11: {{ rhel9cis_rule_4_1_11 }}
 
-## Section 5
-## 5.1. Configure SSH Server
+# Section 5 - Access, authentication and authorization
+## 5.1 SSH server
 rhel9cis_rule_5_1_1: {{ rhel9cis_rule_5_1_1 }}
 rhel9cis_rule_5_1_2: {{ rhel9cis_rule_5_1_2 }}
 rhel9cis_rule_5_1_3: {{ rhel9cis_rule_5_1_3 }}
@@ -262,7 +278,8 @@ rhel9cis_rule_5_1_19: {{ rhel9cis_rule_5_1_19 }}
 rhel9cis_rule_5_1_20: {{ rhel9cis_rule_5_1_20 }}
 rhel9cis_rule_5_1_21: {{ rhel9cis_rule_5_1_21 }}
 rhel9cis_rule_5_1_22: {{ rhel9cis_rule_5_1_22 }}
-## 5.2 Configure Privilege Escalation
+rhel9cis_rule_5_1_23: {{ rhel9cis_rule_5_1_23 }}
+## 5.2 Privilege escalation
 rhel9cis_rule_5_2_1: {{ rhel9cis_rule_5_2_1 }}
 rhel9cis_rule_5_2_2: {{ rhel9cis_rule_5_2_2 }}
 rhel9cis_rule_5_2_3: {{ rhel9cis_rule_5_2_3 }}
@@ -270,21 +287,26 @@ rhel9cis_rule_5_2_4: {{ rhel9cis_rule_5_2_4 }}
 rhel9cis_rule_5_2_5: {{ rhel9cis_rule_5_2_5 }}
 rhel9cis_rule_5_2_6: {{ rhel9cis_rule_5_2_6 }}
 rhel9cis_rule_5_2_7: {{ rhel9cis_rule_5_2_7 }}
-# 5.3.1.x Configure PAM software packages
+rhel9cis_rule_5_2_8: {{ rhel9cis_rule_5_2_8 }}
+rhel9cis_rule_5_2_9: {{ rhel9cis_rule_5_2_9 }}
+rhel9cis_rule_5_2_10: {{ rhel9cis_rule_5_2_10 }}
+rhel9cis_rule_5_2_11: {{ rhel9cis_rule_5_2_11 }}
+rhel9cis_rule_5_2_12: {{ rhel9cis_rule_5_2_12 }}
+## 5.3.1 PAM software packages
 rhel9cis_rule_5_3_1_1: {{ rhel9cis_rule_5_3_1_1 }}
 rhel9cis_rule_5_3_1_2: {{ rhel9cis_rule_5_3_1_2 }}
 rhel9cis_rule_5_3_1_3: {{ rhel9cis_rule_5_3_1_3 }}
-# 5.3.2 Configure authselect
+## 5.3.2 authselect
 rhel9cis_rule_5_3_2_1: {{ rhel9cis_rule_5_3_2_1 }}
 rhel9cis_rule_5_3_2_2: {{ rhel9cis_rule_5_3_2_2 }}
 rhel9cis_rule_5_3_2_3: {{ rhel9cis_rule_5_3_2_3 }}
 rhel9cis_rule_5_3_2_4: {{ rhel9cis_rule_5_3_2_4 }}
 rhel9cis_rule_5_3_2_5: {{ rhel9cis_rule_5_3_2_5 }}
-# 5.3.3.1 Configure pam_faillock module
+## 5.3.3.1 pam_faillock
 rhel9cis_rule_5_3_3_1_1: {{ rhel9cis_rule_5_3_3_1_1 }}
 rhel9cis_rule_5_3_3_1_2: {{ rhel9cis_rule_5_3_3_1_2 }}
 rhel9cis_rule_5_3_3_1_3: {{ rhel9cis_rule_5_3_3_1_3 }}
-# 5.3.3.2 Configure pam_pwquality module
+## 5.3.3.2 pam_pwquality
 rhel9cis_rule_5_3_3_2_1: {{ rhel9cis_rule_5_3_3_2_1 }}
 rhel9cis_rule_5_3_3_2_2: {{ rhel9cis_rule_5_3_3_2_2 }}
 rhel9cis_rule_5_3_3_2_3: {{ rhel9cis_rule_5_3_3_2_3 }}
@@ -292,25 +314,23 @@ rhel9cis_rule_5_3_3_2_4: {{ rhel9cis_rule_5_3_3_2_4 }}
 rhel9cis_rule_5_3_3_2_5: {{ rhel9cis_rule_5_3_3_2_5 }}
 rhel9cis_rule_5_3_3_2_6: {{ rhel9cis_rule_5_3_3_2_6 }}
 rhel9cis_rule_5_3_3_2_7: {{ rhel9cis_rule_5_3_3_2_7 }}
-# 5.3.3.3 Configure pam_pwhistory module
-# This are added as part of 5.3.2.4 using jinja2 template
+## 5.3.3.3 pam_pwhistory
 rhel9cis_rule_5_3_3_3_1: {{ rhel9cis_rule_5_3_3_3_1 }}
 rhel9cis_rule_5_3_3_3_2: {{ rhel9cis_rule_5_3_3_3_2 }}
 rhel9cis_rule_5_3_3_3_3: {{ rhel9cis_rule_5_3_3_3_3 }}
-# 5.3.3.4 Configure pam_unix module
+## 5.3.3.4 pam_unix
 rhel9cis_rule_5_3_3_4_1: {{ rhel9cis_rule_5_3_3_4_1 }}
 rhel9cis_rule_5_3_3_4_2: {{ rhel9cis_rule_5_3_3_4_2 }}
 rhel9cis_rule_5_3_3_4_3: {{ rhel9cis_rule_5_3_3_4_3 }}
 rhel9cis_rule_5_3_3_4_4: {{ rhel9cis_rule_5_3_3_4_4 }}
-# 5.4 User Accounts and Environment
-# 5.4.1 Configure shadow password suite parameters
+## 5.4.1 Shadow password suite
 rhel9cis_rule_5_4_1_1: {{ rhel9cis_rule_5_4_1_1 }}
 rhel9cis_rule_5_4_1_2: {{ rhel9cis_rule_5_4_1_2 }}
 rhel9cis_rule_5_4_1_3: {{ rhel9cis_rule_5_4_1_3 }}
 rhel9cis_rule_5_4_1_4: {{ rhel9cis_rule_5_4_1_4 }}
 rhel9cis_rule_5_4_1_5: {{ rhel9cis_rule_5_4_1_5 }}
 rhel9cis_rule_5_4_1_6: {{ rhel9cis_rule_5_4_1_6 }}
-# 5.4.2 Configure root and system accounts and environment
+## 5.4.2 root and system accounts
 rhel9cis_rule_5_4_2_1: {{ rhel9cis_rule_5_4_2_1 }}
 rhel9cis_rule_5_4_2_2: {{ rhel9cis_rule_5_4_2_2 }}
 rhel9cis_rule_5_4_2_3: {{ rhel9cis_rule_5_4_2_3 }}
@@ -319,30 +339,47 @@ rhel9cis_rule_5_4_2_5: {{ rhel9cis_rule_5_4_2_5 }}
 rhel9cis_rule_5_4_2_6: {{ rhel9cis_rule_5_4_2_6 }}
 rhel9cis_rule_5_4_2_7: {{ rhel9cis_rule_5_4_2_7 }}
 rhel9cis_rule_5_4_2_8: {{ rhel9cis_rule_5_4_2_8 }}
-# 5.4.2 Configure user default environment
+## 5.4.3 User default environment
 rhel9cis_rule_5_4_3_1: {{ rhel9cis_rule_5_4_3_1 }}
 rhel9cis_rule_5_4_3_2: {{ rhel9cis_rule_5_4_3_2 }}
 rhel9cis_rule_5_4_3_3: {{ rhel9cis_rule_5_4_3_3 }}
+rhel9cis_rule_5_4_3_4: {{ rhel9cis_rule_5_4_3_4 }}
 
-# Section 6 Logging and Auditing
-## 6.1 Configure Integrity Checking
-rhel9cis_rule_6_1_1: {{ rhel9cis_rule_6_1_1 }}
-rhel9cis_rule_6_1_2: {{ rhel9cis_rule_6_1_2 }}
-rhel9cis_rule_6_1_3: {{ rhel9cis_rule_6_1_3 }}
-## 6.2.1 Configure systemd-journald service
+# Section 6 - Logging and auditing
+## 6.1.1 journald
+rhel9cis_rule_6_1_1_1: {{ rhel9cis_rule_6_1_1_1 }}
+rhel9cis_rule_6_1_1_2: {{ rhel9cis_rule_6_1_1_2 }}
+rhel9cis_rule_6_1_1_3: {{ rhel9cis_rule_6_1_1_3 }}
+rhel9cis_rule_6_1_1_4: {{ rhel9cis_rule_6_1_1_4 }}
+rhel9cis_rule_6_1_1_5: {{ rhel9cis_rule_6_1_1_5 }}
+## 6.1.2 rsyslog
+rhel9cis_rule_6_1_2_1: {{ rhel9cis_rule_6_1_2_1 }}
+rhel9cis_rule_6_1_2_2: {{ rhel9cis_rule_6_1_2_2 }}
+rhel9cis_rule_6_1_2_3: {{ rhel9cis_rule_6_1_2_3 }}
+rhel9cis_rule_6_1_2_4: {{ rhel9cis_rule_6_1_2_4 }}
+rhel9cis_rule_6_1_2_5: {{ rhel9cis_rule_6_1_2_5 }}
+rhel9cis_rule_6_1_2_6: {{ rhel9cis_rule_6_1_2_6 }}
+rhel9cis_rule_6_1_2_7: {{ rhel9cis_rule_6_1_2_7 }}
+rhel9cis_rule_6_1_2_8: {{ rhel9cis_rule_6_1_2_8 }}
+rhel9cis_rule_6_1_2_9: {{ rhel9cis_rule_6_1_2_9 }}
+rhel9cis_rule_6_1_2_10: {{ rhel9cis_rule_6_1_2_10 }}
+rhel9cis_rule_6_1_2_11: {{ rhel9cis_rule_6_1_2_11 }}
+rhel9cis_rule_6_1_2_12: {{ rhel9cis_rule_6_1_2_12 }}
+rhel9cis_rule_6_1_2_13: {{ rhel9cis_rule_6_1_2_13 }}
+rhel9cis_rule_6_1_2_14: {{ rhel9cis_rule_6_1_2_14 }}
+## 6.1.3 Logfiles
+rhel9cis_rule_6_1_3_1: {{ rhel9cis_rule_6_1_3_1 }}
+## 6.2.1 auditd service
 rhel9cis_rule_6_2_1_1: {{ rhel9cis_rule_6_2_1_1 }}
 rhel9cis_rule_6_2_1_2: {{ rhel9cis_rule_6_2_1_2 }}
 rhel9cis_rule_6_2_1_3: {{ rhel9cis_rule_6_2_1_3 }}
 rhel9cis_rule_6_2_1_4: {{ rhel9cis_rule_6_2_1_4 }}
-## 6.2.2.x Configure journald
-rhel9cis_rule_6_2_2_1_1: {{ rhel9cis_rule_6_2_2_1_1 }}
-rhel9cis_rule_6_2_2_1_2: {{ rhel9cis_rule_6_2_2_1_2 }}
-rhel9cis_rule_6_2_2_1_3: {{ rhel9cis_rule_6_2_2_1_3 }}
-rhel9cis_rule_6_2_2_1_4: {{ rhel9cis_rule_6_2_2_1_4 }}
+## 6.2.2 Data retention
+rhel9cis_rule_6_2_2_1: {{ rhel9cis_rule_6_2_2_1 }}
 rhel9cis_rule_6_2_2_2: {{ rhel9cis_rule_6_2_2_2 }}
 rhel9cis_rule_6_2_2_3: {{ rhel9cis_rule_6_2_2_3 }}
 rhel9cis_rule_6_2_2_4: {{ rhel9cis_rule_6_2_2_4 }}
-## 6.2.3 Configure rsyslog
+## 6.2.3 auditd rules
 rhel9cis_rule_6_2_3_1: {{ rhel9cis_rule_6_2_3_1 }}
 rhel9cis_rule_6_2_3_2: {{ rhel9cis_rule_6_2_3_2 }}
 rhel9cis_rule_6_2_3_3: {{ rhel9cis_rule_6_2_3_3 }}
@@ -351,55 +388,53 @@ rhel9cis_rule_6_2_3_5: {{ rhel9cis_rule_6_2_3_5 }}
 rhel9cis_rule_6_2_3_6: {{ rhel9cis_rule_6_2_3_6 }}
 rhel9cis_rule_6_2_3_7: {{ rhel9cis_rule_6_2_3_7 }}
 rhel9cis_rule_6_2_3_8: {{ rhel9cis_rule_6_2_3_8 }}
-## 6.2.4 Configure Logfiles
+rhel9cis_rule_6_2_3_9: {{ rhel9cis_rule_6_2_3_9 }}
+rhel9cis_rule_6_2_3_10: {{ rhel9cis_rule_6_2_3_10 }}
+rhel9cis_rule_6_2_3_11: {{ rhel9cis_rule_6_2_3_11 }}
+rhel9cis_rule_6_2_3_12: {{ rhel9cis_rule_6_2_3_12 }}
+rhel9cis_rule_6_2_3_13: {{ rhel9cis_rule_6_2_3_13 }}
+rhel9cis_rule_6_2_3_14: {{ rhel9cis_rule_6_2_3_14 }}
+rhel9cis_rule_6_2_3_15: {{ rhel9cis_rule_6_2_3_15 }}
+rhel9cis_rule_6_2_3_16: {{ rhel9cis_rule_6_2_3_16 }}
+rhel9cis_rule_6_2_3_17: {{ rhel9cis_rule_6_2_3_17 }}
+rhel9cis_rule_6_2_3_18: {{ rhel9cis_rule_6_2_3_18 }}
+rhel9cis_rule_6_2_3_19: {{ rhel9cis_rule_6_2_3_19 }}
+rhel9cis_rule_6_2_3_20: {{ rhel9cis_rule_6_2_3_20 }}
+rhel9cis_rule_6_2_3_21: {{ rhel9cis_rule_6_2_3_21 }}
+rhel9cis_rule_6_2_3_22: {{ rhel9cis_rule_6_2_3_22 }}
+rhel9cis_rule_6_2_3_23: {{ rhel9cis_rule_6_2_3_23 }}
+rhel9cis_rule_6_2_3_24: {{ rhel9cis_rule_6_2_3_24 }}
+rhel9cis_rule_6_2_3_25: {{ rhel9cis_rule_6_2_3_25 }}
+rhel9cis_rule_6_2_3_26: {{ rhel9cis_rule_6_2_3_26 }}
+rhel9cis_rule_6_2_3_27: {{ rhel9cis_rule_6_2_3_27 }}
+rhel9cis_rule_6_2_3_28: {{ rhel9cis_rule_6_2_3_28 }}
+rhel9cis_rule_6_2_3_29: {{ rhel9cis_rule_6_2_3_29 }}
+rhel9cis_rule_6_2_3_30: {{ rhel9cis_rule_6_2_3_30 }}
+rhel9cis_rule_6_2_3_31: {{ rhel9cis_rule_6_2_3_31 }}
+rhel9cis_rule_6_2_3_32: {{ rhel9cis_rule_6_2_3_32 }}
+rhel9cis_rule_6_2_3_33: {{ rhel9cis_rule_6_2_3_33 }}
+rhel9cis_rule_6_2_3_34: {{ rhel9cis_rule_6_2_3_34 }}
+rhel9cis_rule_6_2_3_35: {{ rhel9cis_rule_6_2_3_35 }}
+rhel9cis_rule_6_2_3_36: {{ rhel9cis_rule_6_2_3_36 }}
+## 6.2.4 auditd file access
 rhel9cis_rule_6_2_4_1: {{ rhel9cis_rule_6_2_4_1 }}
-## 6.3 Configure Auditing
-## 6.3.1 Configure auditd Service
-rhel9cis_rule_6_3_1_1: {{ rhel9cis_rule_6_3_1_1 }}
-rhel9cis_rule_6_3_1_2: {{ rhel9cis_rule_6_3_1_2 }}
-rhel9cis_rule_6_3_1_3: {{ rhel9cis_rule_6_3_1_3 }}
-rhel9cis_rule_6_3_1_4: {{ rhel9cis_rule_6_3_1_4 }}
-## 6.3.2 Configure Data Retention
-rhel9cis_rule_6_3_2_1: {{ rhel9cis_rule_6_3_2_1 }}
-rhel9cis_rule_6_3_2_2: {{ rhel9cis_rule_6_3_2_2 }}
-rhel9cis_rule_6_3_2_3: {{ rhel9cis_rule_6_3_2_3 }}
-rhel9cis_rule_6_3_2_4: {{ rhel9cis_rule_6_3_2_4 }}
-## 6.3.3 Configure auditd Rules
-rhel9cis_rule_6_3_3_1: {{ rhel9cis_rule_6_3_3_1 }}
-rhel9cis_rule_6_3_3_2: {{ rhel9cis_rule_6_3_3_2 }}
-rhel9cis_rule_6_3_3_3: {{ rhel9cis_rule_6_3_3_3 }}
-rhel9cis_rule_6_3_3_4: {{ rhel9cis_rule_6_3_3_4 }}
-rhel9cis_rule_6_3_3_5: {{ rhel9cis_rule_6_3_3_5 }}
-rhel9cis_rule_6_3_3_6: {{ rhel9cis_rule_6_3_3_6 }}
-rhel9cis_rule_6_3_3_7: {{ rhel9cis_rule_6_3_3_7 }}
-rhel9cis_rule_6_3_3_8: {{ rhel9cis_rule_6_3_3_8 }}
-rhel9cis_rule_6_3_3_9: {{ rhel9cis_rule_6_3_3_9 }}
-rhel9cis_rule_6_3_3_10: {{ rhel9cis_rule_6_3_3_10 }}
-rhel9cis_rule_6_3_3_11: {{ rhel9cis_rule_6_3_3_11 }}
-rhel9cis_rule_6_3_3_12: {{ rhel9cis_rule_6_3_3_12 }}
-rhel9cis_rule_6_3_3_13: {{ rhel9cis_rule_6_3_3_13 }}
-rhel9cis_rule_6_3_3_14: {{ rhel9cis_rule_6_3_3_14 }}
-rhel9cis_rule_6_3_3_15: {{ rhel9cis_rule_6_3_3_15 }}
-rhel9cis_rule_6_3_3_16: {{ rhel9cis_rule_6_3_3_16 }}
-rhel9cis_rule_6_3_3_17: {{ rhel9cis_rule_6_3_3_17 }}
-rhel9cis_rule_6_3_3_18: {{ rhel9cis_rule_6_3_3_18 }}
-rhel9cis_rule_6_3_3_19: {{ rhel9cis_rule_6_3_3_19 }}
-rhel9cis_rule_6_3_3_20: {{ rhel9cis_rule_6_3_3_20 }}
-rhel9cis_rule_6_3_3_21: {{ rhel9cis_rule_6_3_3_21 }}
-## 6.3.4 Configure auditd File Access
-rhel9cis_rule_6_3_4_1: {{ rhel9cis_rule_6_3_4_1 }}
-rhel9cis_rule_6_3_4_2: {{ rhel9cis_rule_6_3_4_2 }}
-rhel9cis_rule_6_3_4_3: {{ rhel9cis_rule_6_3_4_3 }}
-rhel9cis_rule_6_3_4_4: {{ rhel9cis_rule_6_3_4_4 }}
-rhel9cis_rule_6_3_4_5: {{ rhel9cis_rule_6_3_4_5 }}
-rhel9cis_rule_6_3_4_6: {{ rhel9cis_rule_6_3_4_6 }}
-rhel9cis_rule_6_3_4_7: {{ rhel9cis_rule_6_3_4_7 }}
-rhel9cis_rule_6_3_4_8: {{ rhel9cis_rule_6_3_4_8 }}
-rhel9cis_rule_6_3_4_9: {{ rhel9cis_rule_6_3_4_9 }}
-rhel9cis_rule_6_3_4_10: {{ rhel9cis_rule_6_3_4_10 }}
+rhel9cis_rule_6_2_4_2: {{ rhel9cis_rule_6_2_4_2 }}
+rhel9cis_rule_6_2_4_3: {{ rhel9cis_rule_6_2_4_3 }}
+rhel9cis_rule_6_2_4_4: {{ rhel9cis_rule_6_2_4_4 }}
+rhel9cis_rule_6_2_4_5: {{ rhel9cis_rule_6_2_4_5 }}
+rhel9cis_rule_6_2_4_6: {{ rhel9cis_rule_6_2_4_6 }}
+rhel9cis_rule_6_2_4_7: {{ rhel9cis_rule_6_2_4_7 }}
+rhel9cis_rule_6_2_4_8: {{ rhel9cis_rule_6_2_4_8 }}
+rhel9cis_rule_6_2_4_9: {{ rhel9cis_rule_6_2_4_9 }}
+rhel9cis_rule_6_2_4_10: {{ rhel9cis_rule_6_2_4_10 }}
+## 6.3 Integrity checking (AIDE)
+rhel9cis_rule_6_3_1: {{ rhel9cis_rule_6_3_1 }}
+rhel9cis_rule_6_3_2: {{ rhel9cis_rule_6_3_2 }}
+rhel9cis_rule_6_3_3: {{ rhel9cis_rule_6_3_3 }}
+rhel9cis_rule_6_3_4: {{ rhel9cis_rule_6_3_4 }}
 
-# Section 7 System Maintenance
-## 7.1 System File Permissions
+# Section 7 - System maintenance
+## 7.1 System file permissions
 rhel9cis_rule_7_1_1: {{ rhel9cis_rule_7_1_1 }}
 rhel9cis_rule_7_1_2: {{ rhel9cis_rule_7_1_2 }}
 rhel9cis_rule_7_1_3: {{ rhel9cis_rule_7_1_3 }}
@@ -413,7 +448,7 @@ rhel9cis_rule_7_1_10: {{ rhel9cis_rule_7_1_10 }}
 rhel9cis_rule_7_1_11: {{ rhel9cis_rule_7_1_11 }}
 rhel9cis_rule_7_1_12: {{ rhel9cis_rule_7_1_12 }}
 rhel9cis_rule_7_1_13: {{ rhel9cis_rule_7_1_13 }}
-## 7.2 Local User and Group Settings
+## 7.2 Local user and group settings
 rhel9cis_rule_7_2_1: {{ rhel9cis_rule_7_2_1 }}
 rhel9cis_rule_7_2_2: {{ rhel9cis_rule_7_2_2 }}
 rhel9cis_rule_7_2_3: {{ rhel9cis_rule_7_2_3 }}
@@ -423,6 +458,21 @@ rhel9cis_rule_7_2_6: {{ rhel9cis_rule_7_2_6 }}
 rhel9cis_rule_7_2_7: {{ rhel9cis_rule_7_2_7 }}
 rhel9cis_rule_7_2_8: {{ rhel9cis_rule_7_2_8 }}
 rhel9cis_rule_7_2_9: {{ rhel9cis_rule_7_2_9 }}
+
+############
+
+## Remediation gates the audit follows - a control the role is told not to change is reported SKIPPED
+rhel9cis_disruption_high: {{ rhel9cis_disruption_high }}
+rhel9cis_allow_authselect_updates: {{ rhel9cis_allow_authselect_updates }}
+rhel9cis_authselect_pkg_update: {{ rhel9cis_authselect_pkg_update }}
+rhel9cis_crypto_policy_ansiblemanaged: {{ rhel9cis_crypto_policy_ansiblemanaged }}
+rhel9cis_selinux_enforce: {{ rhel9cis_selinux_enforce }}
+rhel9cis_config_aide: {{ rhel9cis_config_aide }}
+rhel9cis_force_user_maxdays: {{ rhel9cis_force_user_maxdays }}
+rhel9cis_force_user_mindays: {{ rhel9cis_force_user_mindays }}
+rhel9cis_system_users_shell: {{ rhel9cis_system_users_shell | to_json }}
+# 5.4.2.7 The role never sets nologin on the account running the playbook
+rhel9cis_playbook_user: {{ rhel9cis_playbook_user | to_json }}
 
 ## Section 1 vars
 
@@ -467,6 +517,8 @@ rhel9cis_autofs_services: {{ rhel9cis_autofs_services }}
 rhel9cis_autofs_mask: {{ rhel9cis_autofs_mask }}
 rhel9cis_avahi_server: {{ rhel9cis_avahi_server }}
 rhel9cis_avahi_mask: {{ rhel9cis_avahi_mask }}
+rhel9cis_cockpit_server: {{ rhel9cis_cockpit_server }}
+rhel9cis_cockpit_mask: {{ rhel9cis_cockpit_mask }}
 rhel9cis_dhcp_server: {{ rhel9cis_dhcp_server }}
 rhel9cis_dhcp_mask: {{ rhel9cis_dhcp_mask }}
 rhel9cis_dns_server: {{ rhel9cis_dns_server }}
@@ -481,8 +533,6 @@ rhel9cis_message_server: {{ rhel9cis_message_server }}  # This is for messaging 
 rhel9cis_message_mask: {{ rhel9cis_message_mask }}
 rhel9cis_nfs_server: {{ rhel9cis_nfs_server }}
 rhel9cis_nfs_mask: {{ rhel9cis_nfs_mask }}
-rhel9cis_nis_server: {{ rhel9cis_nis_server }}  # set to mask if nis client required
-rhel9cis_nis_mask: {{ rhel9cis_nis_mask }}
 rhel9cis_print_server: {{ rhel9cis_print_server }}  # replaces cups
 rhel9cis_print_mask: {{ rhel9cis_print_mask }}
 rhel9cis_rpc_server: {{ rhel9cis_rpc_server }}
@@ -501,8 +551,6 @@ rhel9cis_httpd_server: {{ rhel9cis_httpd_server }}
 rhel9cis_httpd_mask: {{ rhel9cis_httpd_mask }}
 rhel9cis_nginx_server: {{ rhel9cis_nginx_server }}
 rhel9cis_nginx_mask: {{ rhel9cis_nginx_mask }}
-rhel9cis_xinetd_server: {{ rhel9cis_xinetd_server }}
-rhel9cis_xinetd_mask: {{ rhel9cis_xinetd_mask }}
 rhel9cis_xwindow_server: {{ rhel9cis_xwindow_server }}  # will remove mask not an option
 rhel9cis_is_mail_server: {{ rhel9cis_is_mail_server }}
 rhel9cis_mta_postfix_installed: {{ 'postfix' in ansible_facts['packages'] }}
@@ -511,9 +559,11 @@ rhel9cis_mta_postfix_installed: {{ 'postfix' in ansible_facts['packages'] }}
 
 rhel9cis_ftp_client: {{ rhel9cis_ftp_client }}
 rhel9cis_openldap_clients_required: {{ rhel9cis_openldap_clients_required }}
-rhel9cis_ypbind_required: {{ rhel9cis_ypbind_required }}  # Same package as NIS server
 rhel9cis_telnet_required: {{ rhel9cis_telnet_required }}
 rhel9cis_tftp_client: {{ rhel9cis_tftp_client }}
+
+## 2.3.3 Time synchronization - user chronyd runs as
+rhel9cis_chrony_user: {{ rhel9cis_chrony_user }}
 
 ## Section 3 vars
 ## Sysctl
@@ -556,8 +606,11 @@ rhel9cis_firewall: {{ rhel9cis_firewall }}
 
 ## Section 5.1 - SSH
 
+# sshd config file the 5.1.x settings are written to
+rhel9cis_sshd_config_file: {{ rhel9cis_sshd_config_file }}
+
 ## Controls:
-## - 5.1.7  - Ensure SSH access is limited
+## - 5.1.8  - Ensure SSH access is limited
 # This variable, if specified, configures a list of USER name patterns, separated by spaces, to allow SSH
 # access for users whose user name matches one of the patterns. This is done
 # by setting the value of `AllowUsers` option in `/etc/ssh/sshd_config` file.
@@ -586,9 +639,11 @@ rhel9cis_sshd_denygroups: {{ rhel9cis_sshd_denygroups }}
 # This variable defines the path and file name of the sudo log file.
 rhel9cis_sudolog_location: {{ rhel9cis_sudolog_location }}
 
-## Control 5.2.4
+## Control 5.2.6
 # This will leave NOPASSWD intact for these users
-rhel9cis_sudoers_exclude_nopasswd_list: {{ rhel9cis_sudoers_exclude_nopasswd_list | to_json }}
+rhel9cis_sudoers_exclude_nopasswd_list:
+  - ec2-user
+  - vagrant
 
 ## Control 5.2 - Ensure access to the 'su' command is restricted
 # This variable determines the name of the group of users that are allowed to use the su command.
@@ -631,18 +686,18 @@ rhel9cis_discover_int_uid: {{ rhel9cis_discover_int_uid }}
 # This variable sets the minimum number from which to search for UID
 # Note that the value will be dynamically overwritten if variable `discover_int_uid` has
 # been set to `true`.
-min_int_uid: 1000
+min_int_uid: {{ prelim_min_int_uid | default(min_int_uid) }}
 ### Controls:
 # - Ensure local interactive user home directories exist
 # - Ensure local interactive users own their home directories
 # This variable sets the maximum number at which the search stops for UID
 # Note that the value will be dynamically overwritten if variable `discover_int_uid` has
 # been set to `true`.
-max_int_uid: 65533
+max_int_uid: {{ prelim_max_int_uid | default(max_int_uid) }}
 
 ## Section6 vars
 
-## Control 6.1.2 AIDE schedule
+## Control 6.3.2 AIDE schedule
 # how aide scheduler runs can be one of cron or timer
 rhel9cis_aide_scan: {{ rhel9cis_aide_scan }}
 
@@ -689,7 +744,6 @@ rhel9cis_aide_cron:
 # This variable governs which logging service should be used, choosing between 'rsyslog'(CIS recommendation)
 # or 'journald'(only one is implemented) will trigger the execution of the associated subsection, as the-best
 # practices are written wholly independent of each other.
-rhel9cis_syslog: {{ rhel9cis_syslog }}
 
 ## Control 6.2.2.x & 6.2.3.x - Ensure rsyslog is not configured to receive logs from a remote client
 # This variable expresses whether the system is used as a log server or not. If set to:
@@ -698,34 +752,34 @@ rhel9cis_syslog: {{ rhel9cis_syslog }}
 # from local attacks on remote clients)
 rhel9cis_system_is_log_server: {{ rhel9cis_system_is_log_server }}
 
-## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.9 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable governs if 'rsyslog' service should be automatically configured to forward messages to a
 # remote log server. If set to 'false', the configuration of the 'omfwd' plugin, used to provide forwarding
 # over UDP or TCP, will not be performed.
 rhel9cis_remote_log_server: {{ rhel9cis_remote_log_server }}
 
-## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.9 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the value of the 'target' parameter to be configured when enabling
 # forwarding syslog messages to a remote log server, thus configuring the actual FQDN/IP address of the
 # destination server. For this value to be reflected in the configuration, the variable which enables the
 # automatic configuration of rsyslog forwarding must be enabled('rhel9cis_remote_log_server: {{ rhel9cis_remote_log_server }}').
 rhel9cis_remote_log_host: {{ rhel9cis_remote_log_host }}
 
-## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.9 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the value of the 'port' parameter to be configured when enabling
 # forwarding syslog messages to a remote log server. The default value for this destination port is 514.
 # For this value to be reflected in the configuration, the variable which enables the
 # automatic configuration of rsyslog forwarding must be enabled('rhel9cis_remote_log_server: {{ rhel9cis_remote_log_server }}').
 rhel9cis_remote_log_port: {{ rhel9cis_remote_log_port }}
 
-## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.9 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the value("TCP"/"UDP") of the 'protocol' parameter to be configured when enabling
 # forwarding syslog messages to a remote log server. The default value for the 'omfwd' plug-in is UDP.
 # For this value to be reflected in the configuration, the variable which enables the
 # automatic configuration of rsyslog forwarding must be enabled('rhel9cis_remote_log_server: {{ rhel9cis_remote_log_server }}').
 rhel9cis_remote_log_protocol: {{ rhel9cis_remote_log_protocol }}
 
-## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.9 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable governs how often an action is retried(value is passed to 'action.resumeRetryCount' parameter) before
 # it is considered to have failed(that roughly translates to discarded messages). The default value is 0, but
 # when set to "-1"(eternal), this setting would prevent rsyslog from dropping messages when retrying to connect
@@ -733,34 +787,26 @@ rhel9cis_remote_log_protocol: {{ rhel9cis_remote_log_protocol }}
 # automatic configuration of rsyslog forwarding must be enabled('rhel9cis_remote_log_server: {{ rhel9cis_remote_log_server }}').
 rhel9cis_remote_log_retrycount: {{ rhel9cis_remote_log_retrycount }}
 
-## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.9 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the maximum number of messages that can be hold(value is passed to 'queue.size' parameter).
 # For this value to be reflected in the configuration, the variable which enables the automatic configuration
 # of rsyslog forwarding must be enabled('rhel9cis_remote_log_server: {{ rhel9cis_remote_log_server }}').
 rhel9cis_remote_log_queuesize: {{ rhel9cis_remote_log_queuesize }}
+rhel9cis_remote_log_tls: {{ rhel9cis_remote_log_tls }}
+rhel9cis_remote_log_tls_cafile: {{ rhel9cis_remote_log_tls_cafile }}
+rhel9cis_remote_log_tls_keyfile: '{{ rhel9cis_remote_log_tls_keyfile }}'
 
-## Control 6.2.2.1.2 - Ensure systemd-journal-remote is configured
-# 'rhel9cis_journal_upload_url' is the ip address to upload the journal entries to
-#  URL value may specify either just the hostname or both the protocol and hostname. 'https' is the default. The port
-#  number may be specified after a colon (":"), otherwise 19532 will be used by default.
-rhel9cis_journal_upload_url: {{ rhel9cis_journal_upload_url }}
+# 1.2.1.1 Release key package the role checks
+rhel9cis_os_gpg_key_pubkey_name: '{{ os_gpg_key_pubkey_name | default('') }}'
 
-## Control 6.2.2.1.2 - Ensure systemd-journal-remote is configured
-# This variable specifies the path to the private key file used by the remote journal
-# server to authenticate itself to the client. This key is used alongside the server's
-# public certificate to establish secure communication.
-rhel9cis_journal_upload_serverkeyfile: {{ rhel9cis_journal_upload_serverkeyfile }}
+# 4.1.8 Default zone the role sets - the test is skipped unless it is drop
+rhel9cis_default_zone: {{ rhel9cis_default_zone }}
 
-## Control 6.2.2.1.2 - Ensure systemd-journal-remote is configured
-# This variable specifies the path to the public certificate file of the remote journal
-# server. This certificate is used to verify the authenticity of the remote server.
-rhel9cis_journal_servercertificatefile: {{ rhel9cis_journal_servercertificatefile }}
+# 7.2.9 The role changes dot files only when this is true (and rhel9cis_disruption_high)
+rhel9cis_dotperm_ansiblemanaged: {{ rhel9cis_dotperm_ansiblemanaged }}
 
-## Control 6.2.2.1.2 - Ensure systemd-journal-remote is configured
-# This variable specifies the path to a file containing one or more public certificates
-# of certificate authorities (CAs) that the client trusts. These trusted certificates are used
-# to validate the authenticity of the remote server's certificate.
-rhel9cis_journal_trustedcertificatefile: {{ rhel9cis_journal_trustedcertificatefile }}
+# 6.1.3.1 Log files left out of the permission changes and the audit check
+rhel9cis_logfile_perms_exclude: {{ rhel9cis_logfile_perms_exclude | to_json }}
 
 # Section 7 Vars
 

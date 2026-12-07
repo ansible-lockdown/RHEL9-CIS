@@ -2,49 +2,60 @@
 ### YOUR CHANGES WILL BE LOST!
 
 # This template will set all of the auditd configurations via a handler in the role in one task instead of individually
-{% if rhel9cis_rule_6_3_3_1 %}
+{% if rhel9cis_rule_6_2_3_34 %}
+-c
+{% endif %}
+{% if rhel9cis_rule_6_2_3_1 %}
 -w /etc/sudoers -p wa -k scope
 -w /etc/sudoers.d -p wa -k scope
 {% endif %}
-{% if rhel9cis_rule_6_3_3_2 %}
-{% set syscalls = ["execve"] %}
+{% if rhel9cis_rule_6_2_3_2 %}
+{% set syscalls = ["execve","execveat"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
 -a always,exit -F arch=b64 -C euid!=uid -F auid!=unset -S {{ arch_syscalls|join(',') }} -k user_emulation
 -a always,exit -F arch=b32 -C euid!=uid -F auid!=unset -S {{ arch_syscalls|join(',') }} -k user_emulation
 {% endif %}
-{% if rhel9cis_rule_6_3_3_3 %}
+{% if rhel9cis_rule_6_2_3_3 %}
 -w {{ rhel9cis_sudolog_location }} -p wa -k sudo_log_file
 {% endif %}
-{% if rhel9cis_rule_6_3_3_4 %}
+{% if rhel9cis_rule_6_2_3_4 %}
 {% set syscalls = ["adjtimex","settimeofday"]  %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -k time-change
 -a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -k time-change
 {% set syscalls = ["clock_settime"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
--a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F a0=0x0 -k time-change
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F a0=0x0 -k time-change
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F a0=0x0 -k time-change
 -w /etc/localtime -p wa -k time-change
 {% endif %}
-{% if rhel9cis_rule_6_3_3_5 %}
+{% if rhel9cis_rule_6_2_3_5 %}
 {% set syscalls = ["sethostname","setdomainname"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -k system-locale
 -a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -k system-locale
+{% endif %}
+{% if rhel9cis_rule_6_2_3_6 %}
 -w /etc/issue -p wa -k system-locale
 -w /etc/issue.net -p wa -k system-locale
+{% endif %}
+{% if rhel9cis_rule_6_2_3_7 %}
 -w /etc/hosts -p wa -k system-locale
 -w /etc/hostname -p wa -k system-locale
+{% endif %}
+{% if rhel9cis_rule_6_2_3_8 %}
 -w /etc/sysconfig/network -p wa -k system-locale
--w /etc/sysconfig/network-scripts -p wa -k system-locale
+-w /etc/NetworkManager/system-connections -p wa -k system-locale
+{% endif %}
+{% if rhel9cis_rule_6_2_3_9 %}
 -w /etc/NetworkManager -p wa -k system-locale
 {% endif %}
-{% if rhel9cis_rule_6_3_3_6 %}
-{% for proc in discovered_priv_procs.stdout_lines -%}
+{% if rhel9cis_rule_6_2_3_10 and (discovered_priv_procs.stdout_lines is defined or discovered_privileged_commands.stdout_lines is defined) %}
+{% for proc in discovered_priv_procs.stdout_lines | default(discovered_privileged_commands.stdout_lines) -%}
 -a always,exit -F path={{ proc }} -F perm=x -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k privileged
 {% endfor %}
 {% endif %}
-{% if rhel9cis_rule_6_3_3_7 %}
+{% if rhel9cis_rule_6_2_3_11 %}
 {% set syscalls = ["creat","open","openat","truncate","ftruncate"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F exit=-EACCES -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k access
@@ -52,80 +63,103 @@
 -a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F exit=-EACCES -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k access
 -a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F exit=-EPERM -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k access
 {% endif %}
-{% if rhel9cis_rule_6_3_3_8 %}
+{% if rhel9cis_rule_6_2_3_12 %}
 -w /etc/group -p wa -k identity
+{% endif %}
+{% if rhel9cis_rule_6_2_3_13 %}
 -w /etc/passwd -p wa -k identity
--w /etc/gshadow -p wa -k identity
+{% endif %}
+{% if rhel9cis_rule_6_2_3_14 %}
 -w /etc/shadow -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+{% endif %}
+{% if rhel9cis_rule_6_2_3_15 %}
 -w /etc/security/opasswd -p wa -k identity
+{% endif %}
+{% if rhel9cis_rule_6_2_3_16 %}
 -w /etc/nsswitch.conf -p wa -k identity
+{% endif %}
+{% if rhel9cis_rule_6_2_3_17 %}
 -w /etc/pam.conf -p wa -k identity
 -w /etc/pam.d -p wa -k identity
 {% endif %}
-{% if rhel9cis_rule_6_3_3_9 %}
+{% if rhel9cis_rule_6_2_3_18 %}
 {% set syscalls = ["chmod","fchmod","fchmodat"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
-{% set syscalls = ["chown","fchown","lchown","fchownat"] %}
-{% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
--a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
-{% set syscalls = ["setxattr","lsetxattr","fsetxattr","removexattr","lremovexattr","fremovexattr"] %}
-{% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
--a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
-{% set syscalls = ["chmod","fchmod","fchmodat"] %}
-{% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
--a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
-{% set syscalls = ["chown","fchown","lchown","fchownat"] %}
-{% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
--a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
-{% set syscalls = ["setxattr","lsetxattr","fsetxattr","removexattr","lremovexattr","fremovexattr"] %}
-{% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
 -a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
 {% endif %}
-{% if rhel9cis_rule_6_3_3_10 %}
+{% if rhel9cis_rule_6_2_3_19 %}
+{% set syscalls = ["chown","fchown","lchown","fchownat"] %}
+{% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
+{% endif %}
+{% if rhel9cis_rule_6_2_3_20 %}
+{% set syscalls = ["setxattr","lsetxattr","fsetxattr","removexattr","lremovexattr","fremovexattr"] %}
+{% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
+{% endif %}
+{% if rhel9cis_rule_6_2_3_21 %}
 {% set syscalls = ["mount"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k mounts
 -a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k mounts
 {% endif %}
-{% if rhel9cis_rule_6_3_3_11 %}
+{% if rhel9cis_rule_6_2_3_22 %}
 -w /var/run/utmp -p wa -k session
 -w /var/log/wtmp -p wa -k session
 -w /var/log/btmp -p wa -k session
 {% endif %}
-{% if rhel9cis_rule_6_3_3_12 %}
+{% if rhel9cis_rule_6_2_3_23 %}
 -w /var/log/lastlog -p wa -k logins
 -w /var/run/faillock -p wa -k logins
 {% endif %}
-{% if rhel9cis_rule_6_3_3_13 %}
-{% set syscalls = ["unlink","unlinkat","rename","renameat"] %}
+{% if rhel9cis_rule_6_2_3_24 %}
+{% set syscalls = ["unlink","unlinkat"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k delete
 -a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k delete
 {% endif %}
-{% if rhel9cis_rule_6_3_3_14 %}
+{% if rhel9cis_rule_6_2_3_25 %}
+{% set syscalls = ["rename","renameat","renameat2"] %}
+{% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k delete
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k delete
+{% endif %}
+{% if rhel9cis_rule_6_2_3_26 %}
 -w /etc/selinux -p wa -k MAC-policy
 -w /usr/share/selinux -p wa -k MAC-policy
+-w /var/lib/selinux -p wa -k MAC-policy
 {% endif %}
-{% if rhel9cis_rule_6_3_3_15 %}
+{% if rhel9cis_rule_6_2_3_27 %}
 -a always,exit -F path=/usr/bin/chcon -F perm=x -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_chng
 {% endif %}
-{% if rhel9cis_rule_6_3_3_16 %}
+{% if rhel9cis_rule_6_2_3_28 %}
 -a always,exit -F path=/usr/bin/setfacl -F perm=x -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_chng
 {% endif %}
-{% if rhel9cis_rule_6_3_3_17 %}
+{% if rhel9cis_rule_6_2_3_29 %}
 -a always,exit -F path=/usr/bin/chacl -F perm=x -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_chng
 {% endif %}
-{% if rhel9cis_rule_6_3_3_18 %}
+{% if rhel9cis_rule_6_2_3_30 %}
 -a always,exit -F path=/usr/sbin/usermod -F perm=x -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k usermod
 {% endif %}
-{% if rhel9cis_rule_6_3_3_19 %}
+{% if rhel9cis_rule_6_2_3_31 %}
 -a always,exit -F path=/usr/bin/kmod -F perm=x -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k kernel_modules
-{% set syscalls = ["init_module","finit_module","delete_module","create_module","query_module"] %}
+{% endif %}
+{% if rhel9cis_rule_6_2_3_32 %}
+{% set syscalls = ["init_module","finit_module"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k kernel_modules
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k kernel_modules
 {% endif %}
-{% if rhel9cis_rule_6_3_3_20 %}
+{% if rhel9cis_rule_6_2_3_33 %}
+{% set syscalls = ["delete_module"] %}
+{% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k kernel_modules
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k kernel_modules
+{% endif %}
+{% if rhel9cis_rule_6_2_3_35 %}
 -e 2
-
 {% endif %}

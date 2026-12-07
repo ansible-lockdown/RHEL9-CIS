@@ -15,19 +15,16 @@ galaxy_info:
   galaxy_tags:
     - system
     - security
-    - stig
     - hardening
     - benchmark
     - compliance
     - redhat
     - complianceascode
-    - disa
     - rhel9
     - cis
     - rocky
     - alma
 collections:
   - community.general
-  - community.crypto
   - ansible.posix
 dependencies: []

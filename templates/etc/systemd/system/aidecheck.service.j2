@@ -1,0 +1,8 @@
+{{ file_managed_by_ansible }}
+# CIS rule 6_3_2
+[Unit]
+Description=Aide Check
+
+[Service]
+Type=oneshot
+ExecStart={{ rhel9cis_aide_cron['aide_job'] }}

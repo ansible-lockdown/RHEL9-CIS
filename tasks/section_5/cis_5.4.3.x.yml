@@ -5,6 +5,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - shells
     - rule_5.4.3.1
@@ -23,9 +24,11 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - shell
     - rule_5.4.3.2
+    - NIST800-53R5_AC-12
   ansible.builtin.blockinfile:
     path: "{{ item.path }}"
     state: "{{ item.state }}"
@@ -40,24 +43,34 @@
     - { path: "{{ rhel9cis_shell_session_file }}", state: present }
     - { path: /etc/profile, state: "{{ (rhel9cis_shell_session_file == '/etc/profile') | ternary('present', 'absent') }}" }
 
-- name: "5.4.3.3 | PATCH | Ensure default user umask is configured"
+- name: "5.4.3.3 | PATCH | Ensure default user umask is configured in /etc/login.defs"
   when: rhel9cis_rule_5_4_3_3
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - umask
+    - NIST800-53R5_CM-6
     - rule_5.4.3.3
-    - NIST800-53R5_AC-3
-    - NIST800-53R5_MP-2
-  block:
-    - name: "5.4.3.3 | PATCH | Ensure default user umask is configured | Set UMASK in /etc/login.defs"
-      ansible.builtin.lineinfile:
-        path: /etc/login.defs
-        regexp: '^\s*UMASK\s+'
-        line: "UMASK {{ rhel9cis_bash_umask }}"
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: '^\s*UMASK\s+'
+    line: "UMASK {{ rhel9cis_bash_umask }}"
 
-    - name: "5.4.3.3 | AUDIT | Ensure default user umask is configured | Find shell initialization files setting umask"
+- name: "5.4.3.4 | PATCH | Ensure default user umask is configured"
+  when: rhel9cis_rule_5_4_3_4
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - umask
+    - CCI-000366
+    - NIST800-53R5_CM-6
+    - rule_5.4.3.4
+  block:
+    - name: "5.4.3.4 | AUDIT | Ensure default user umask is configured | Find shell initialization files setting umask"
       ansible.builtin.shell: |
         set -o pipefail
         grep -lPsi -- '^\h*umask\h+\S' /etc/profile /etc/bashrc /etc/bash.bashrc /etc/profile.d/sh.local /etc/profile.d/*.sh
@@ -68,7 +81,7 @@
       failed_when: discovered_umask_files.rc not in [ 0, 1, 2 ]
       register: discovered_umask_files
 
-    - name: "5.4.3.3 | PATCH | Ensure default user umask is configured | Tighten weak umask statements"
+    - name: "5.4.3.4 | PATCH | Ensure default user umask is configured | Tighten weak umask statements"
       ansible.builtin.replace:
         path: "{{ item }}"
         regexp: '(?i)^(\s*umask\s+)(?!(?:0?[0-7][2367]7|u=[rwx]{0,3},g=[rx]{0,2},o=)(?:[\s#;]|$))[^\s#;]+'

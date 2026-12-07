@@ -1,7 +1,5 @@
 ---
 
-# Access, Authentication, and Authorization
-
 - name: "SECTION | 5.1 | Configure SSH Server"
   when:
     - "'openssh-server' in ansible_facts['packages']"
@@ -40,6 +38,9 @@
     - name: "SECTION | 5.3.3.4.x | Configure pam_unix module"
       ansible.builtin.import_tasks:
         file: cis_5.3.3.4.x.yml
+
+- name: "SECTION | 5.3.x | Apply the authselect profile before later sections run"
+  ansible.builtin.meta: flush_handlers
 
 - name: "SECTION | 5.4"
   when: rhel9cis_section5_4

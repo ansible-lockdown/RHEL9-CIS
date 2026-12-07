@@ -5,30 +5,32 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - audit
     - mounts
     - rule_1.1.2.7.1
     - NIST800-53R5_CM-7
   vars:
-    warn_control_id: '1.1.2.7.1'
     required_mount: '/var/log/audit'
   block:
-    - name: "1.1.2.7.1 | AUDIT | Ensure /var/log/audit is a separate partition | check for mount"
+    - name: "1.1.2.7.1 | AUDIT | Ensure separate partition exists for /var/log/audit | check for mount"
       ansible.builtin.command: findmnt -kn "{{ required_mount }}"
+      check_mode: false
       changed_when: false
       failed_when: discovered_var_log_audit_mount.rc not in [ 0, 1 ]
-      check_mode: false
       register: discovered_var_log_audit_mount
 
-    - name: "1.1.2.7.1 | AUDIT | Ensure /var/log/audit is a separate partition | Absent"
+    - name: "1.1.2.7.1 | AUDIT | Ensure separate partition exists for /var/log/audit | Absent"
       when: discovered_var_log_audit_mount.rc == 1
       ansible.builtin.debug:
         msg: "Warning!! {{ required_mount }} is not mounted on a separate partition"
 
-    - name: "1.1.2.7.1 | AUDIT | Ensure /var/log/audit is a separate partition | Present"
+    - name: "1.1.2.7.1 | AUDIT | Ensure separate partition exists for /var/log/audit | Present"
       when: discovered_var_log_audit_mount.rc == 1
       ansible.builtin.import_tasks:
         file: warning_facts.yml
+      vars:
+        warn_control_id: '1.1.2.7.1'
 
 - name: "1.1.2.7.2 | PATCH | Ensure nodev option set on /var/log/audit partition"
   when:
@@ -37,6 +39,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - mounts
     - rule_1.1.2.7.2
@@ -60,6 +63,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - mounts
     - rule_1.1.2.7.3
@@ -80,6 +84,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - mounts
     - rule_1.1.2.7.4

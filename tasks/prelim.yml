@@ -1,8 +1,5 @@
 ---
 
-# Preliminary tasks that should always run
-# List users in order to look up files inside each home directory
-
 - name: "PRELIM | AUDIT | Set facts based on boot type"
   tags: always
   block:
@@ -21,6 +18,30 @@
       when: prelim_efi_boot.stat.exists
       ansible.builtin.set_fact:
         grub2_path: /etc/grub2-efi.cfg
+
+- name: "PRELIM | AUDIT | Discover Interactive UID_MIN and UID_MAX from /etc/login.defs"
+  when: rhel9cis_discover_int_uid
+  tags: always
+  block:
+    - name: "PRELIM | AUDIT | Capture UID_MIN from /etc/login.defs"
+      ansible.builtin.command: awk '/^UID_MIN/ {print $2}' /etc/login.defs
+      changed_when: false
+      failed_when: prelim_uid_min_id.rc not in [ 0, 2 ]
+      check_mode: false
+      register: prelim_uid_min_id
+
+    - name: "PRELIM | AUDIT | Capture UID_MAX from /etc/login.defs"
+      ansible.builtin.command: awk '/^UID_MAX/ {print $2}' /etc/login.defs
+      changed_when: false
+      failed_when: prelim_uid_max_id.rc not in [ 0, 2 ]
+      check_mode: false
+      register: prelim_uid_max_id
+
+- name: "PRELIM | AUDIT | Set facts for interactive UID/GID ranges"
+  tags: always
+  ansible.builtin.set_fact:
+    prelim_min_int_uid: "{{ prelim_uid_min_id.stdout | default(min_int_uid, true) }}"
+    prelim_max_int_uid: "{{ prelim_uid_max_id.stdout | default(max_int_uid, true) }}"
 
 - name: "PRELIM | Include pre-remediation audit tasks"
   when: run_audit or audit_only
@@ -89,13 +110,31 @@
       check_mode: false
       register: prelim_mount_output
 
+    - name: PRELIM | AUDIT | Section 1.1 | Retrieve mount options - read fstab entries
+      ansible.builtin.command: awk '$1 !~ /^#/ && NF >= 4 {print $1, $2, $3, $4, $5 + 0, $6 + 0}' /etc/fstab
+      changed_when: false
+      check_mode: false
+      failed_when: prelim_fstab_entries.rc not in [ 0, 2 ]
+      register: prelim_fstab_entries
+
     - name: PRELIM | AUDIT | Section 1.1 | Retrieve mount options - build fact  # This is inherited and used in mountpoints tasks
       ansible.builtin.set_fact:
         prelim_mount_point_fs_and_options: >-
+          {%- set fstab = {} -%}
+          {%- for line in prelim_fstab_entries.stdout_lines -%}
+          {%- set f = line.split() -%}
+          {%- set _ = fstab.update({f[1]: {'src': f[0], 'fs_type': f[2], 'options': f[3].split(','), 'dump': f[4], 'passno': f[5]}}) -%}
+          {%- endfor -%}
           {%- set prelim_mount_point_fs_and_options = {} -%}
           {%- for line in prelim_mount_output.stdout_lines -%}
           {%- set fields = line.split() -%}
-          {%- set _ = prelim_mount_point_fs_and_options.update({fields[1]: {'src': fields[0], 'fs_type': fields[2], 'original_options': fields[3][1:-1].split(','), 'options': fields[3][1:-1].split(',')}}) -%}
+          {%- set kernel_options = fields[3][1:-1].split(',') -%}
+          {%- if fields[1] in fstab -%}
+          {%- set entry = fstab[fields[1]] -%}
+          {%- set _ = prelim_mount_point_fs_and_options.update({fields[1]: {'src': entry['src'], 'fs_type': entry['fs_type'], 'dump': entry['dump'], 'passno': entry['passno'], 'original_options': kernel_options | intersect(entry['options']), 'options': entry['options']}}) -%}
+          {%- else -%}
+          {%- set _ = prelim_mount_point_fs_and_options.update({fields[1]: {'src': fields[0], 'fs_type': fields[2], 'dump': '0', 'passno': '0', 'original_options': kernel_options, 'options': kernel_options}}) -%}
+          {%- endif -%}
           {%- endfor -%}
           {{ prelim_mount_point_fs_and_options }}
 
@@ -103,6 +142,23 @@
       when: rhel9cis_debug_mount_data
       ansible.builtin.debug:
         msg: "{{ prelim_mount_point_fs_and_options }}"
+
+- name: "PRELIM | AUDIT | Section 1.1.2.1 | Discover how /tmp is mounted"
+  when: rhel9cis_tmp_svc == 'auto'
+  tags: always
+  ansible.builtin.systemd_service:
+    name: tmp.mount
+  check_mode: false
+  register: prelim_tmp_mount_source
+
+- name: "PRELIM | AUDIT | Section 1.1.2.1 | Set /tmp management method"
+  tags: always
+  ansible.builtin.set_fact:
+    prelim_tmp_svc: >-
+      {{ (prelim_tmp_mount_source.status.ActiveState == 'active' and
+          prelim_tmp_mount_source.status.SourcePath | default('') != '/etc/fstab')
+         if rhel9cis_tmp_svc == 'auto'
+         else rhel9cis_tmp_svc | bool }}
 
 - name: "PRELIM | PATCH | Update to latest gpg keys"
   when:
@@ -127,7 +183,7 @@
     - name: "PRELIM | AUDIT | Import gpg keys | get data"
       ansible.builtin.command: rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE}\t%{SUMMARY}\n'  # noqa command-instead-of-module
       changed_when: false
-      failed_when: false
+      failed_when: prelim_check_gpg_imported.rc not in [ 0, 1 ]
       check_mode: false
       register: prelim_check_gpg_imported
 
@@ -139,7 +195,7 @@
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
-      failed_when: false
+      failed_when: prelim_os_gpg_package_valid.rc not in [ 0, 1 ]
       check_mode: false
       register: prelim_os_gpg_package_valid
 
@@ -152,12 +208,12 @@
         state: present
 
 - name: "PRELIM | AUDIT | Check systemd coredump"
-  when: rhel9cis_rule_1_5_3 or rhel9cis_rule_1_5_4
+  when: rhel9cis_rule_1_5_9 or rhel9cis_rule_1_5_10
   tags:
     - level1-server
     - level1-workstation
-    - rule_1.5.3
-    - rule_1.5.4
+    - rule_1.5.9
+    - rule_1.5.10
     - systemd
   ansible.builtin.stat:
     path: /etc/systemd/coredump.conf
@@ -206,46 +262,36 @@
     name: dconf
     state: present
 
-- name: "PRELIM | AUDIT | Wireless adapter pre-requisites"
+- name: "PRELIM | AUDIT | Discover if wireless adapter on system"
   when:
     - rhel9cis_rule_3_1_2
     - not system_is_container
   tags: always
-  block:
-    - name: "PRELIM | AUDIT | Discover is wireless adapter on system"
-      ansible.builtin.shell: |
-        set -o pipefail
-        find /sys/class/net/*/ -type d -name wireless
-      args:
-        executable: "{{ rhel9cis_shell_executable }}"
-      changed_when: false
-      check_mode: false
-      failed_when: prelim_wireless_adapters.rc not in [ 0, 1 ]
-      register: prelim_wireless_adapters
-
-    - name: "PRELIM | PATCH | Install Network-Manager | if wireless adapter present"
-      when:
-        - rhel9cis_install_network_manager
-        - prelim_wireless_adapters.stdout | length > 0
-        - rhel9cis_network_manager_package_name not in ansible_facts['packages']
-      ansible.builtin.package:
-        name: "{{ rhel9cis_network_manager_package_name }}"
-        state: present
+  ansible.builtin.shell: |
+    set -o pipefail
+    find /sys/class/net/*/ -type d -name wireless
+  args:
+    executable: "{{ rhel9cis_shell_executable }}"
+  changed_when: false
+  check_mode: false
+  failed_when: prelim_wireless_adapters.rc not in [ 0, 1 ]
+  register: prelim_wireless_adapters
 
 - name: "PRELIM | PATCH | Install Cronie"
   when:
-    - rhel9cis_rule_5_1_1
+    - rhel9cis_rule_2_4_1_1 or rhel9cis_rule_2_4_1_2 or rhel9cis_rule_2_4_1_3 or
+      rhel9cis_rule_2_4_1_4 or rhel9cis_rule_2_4_1_5 or rhel9cis_rule_2_4_1_6 or
+      rhel9cis_rule_2_4_1_7 or rhel9cis_rule_2_4_1_8 or rhel9cis_rule_2_4_1_9
     - "'cronie' not in ansible_facts['packages']"
   tags:
     - level1-server
     - level1-workstation
-    - rule_5.1.1
+    - rule_2.4.1.1
     - cron
   ansible.builtin.package:
     name: cronie
     state: present
 
-# Added to ensure ssh drop in file exists if not default /etc/ssh/sshd_config
 - name: "PRELIM | PATCH | SSH Config file is not exist"
   when:
     - rhel9cis_sshd_config_file != '/etc/ssh/sshd_config'
@@ -258,11 +304,13 @@
     path: "{{ rhel9cis_sshd_config_file }}"
     owner: root
     group: root
-    mode: 'go-rwx'
+    mode: 'u-x,go-rwx'
     state: touch
+    access_time: preserve
+    modification_time: preserve
 
 - name: "PRELIM | PATCH | sshd_config.d/50-redhat.conf exists"
-  when: rhel9cis_rule_5_1_10 or rhel9cis_rule_5_1_11
+  when: rhel9cis_rule_5_1_11 or rhel9cis_rule_5_1_12
   tags:
     - level1-server
     - level1-workstation
@@ -270,8 +318,8 @@
     - level2-workstation
     - patch
     - sshd
-    - rule_5.1.10
     - rule_5.1.11
+    - rule_5.1.12
   ansible.builtin.stat:
     path: /etc/ssh/sshd_config.d/50-redhat.conf
   register: prelim_sshd_50_redhat_file
@@ -293,7 +341,7 @@
     - users
   ansible.builtin.shell: |
     set -o pipefail
-    cat /etc/passwd | awk -F: '($3 == 0 && $1 != "root") {i++;print $1 } END {exit i}'
+    awk -F: '($3 == 0 && $1 != "root") { print $1 }' /etc/passwd
   args:
     executable: "{{ rhel9cis_shell_executable }}"
   changed_when: false
@@ -301,12 +349,7 @@
   register: prelim_uid_zero_accounts_except_root
 
 - name: "PRELIM | PATCH | Create journald config directory"
-  when:
-    - rhel9cis_syslog == 'journald'
-    - rhel9cis_rule_6_2_1_3 or
-      rhel9cis_rule_6_2_2_2 or
-      rhel9cis_rule_6_2_2_3 or
-      rhel9cis_rule_6_2_2_4
+  when: rhel9cis_rule_6_1_1_3 or rhel9cis_rule_6_1_1_4
   tags: always
   ansible.builtin.file:
     path: /etc/systemd/journald.conf.d
@@ -317,21 +360,25 @@
 
 - name: "PRELIM | AUDIT | Discover if auditd is immutable"
   tags: always
-  ansible.builtin.command: grep -c "^-e 2" /etc/audit/rules.d/99_auditd.rules
+  ansible.builtin.shell: |
+    set -o pipefail
+    auditctl -s 2>/dev/null | grep -c '^enabled 2$'
+  args:
+    executable: "{{ rhel9cis_shell_executable }}"
   changed_when: false
-  failed_when: prelim_auditd_immutable_check.rc not in [ 0, 1, 2 ]
+  failed_when: prelim_auditd_immutable_check.rc not in [ 0, 1 ]
   check_mode: false
   register: prelim_auditd_immutable_check
 
 - name: "PRELIM | PATCH | Configure System Accounting (auditd)"
   when:
     - "'auditd' not in ansible_facts['packages']"
-    - rhel9cis_rule_6_3_1_1
+    - rhel9cis_rule_6_2_1_1
   tags:
     - level2-server
     - level2-workstation
     - patch
-    - rule_6.3.1.1
+    - rule_6.2.1.1
     - auditd
   ansible.builtin.package:
     name: audit
@@ -340,10 +387,10 @@
 
 - name: "PRELIM | AUDIT | Discover audit logfile"
   when:
-    - rhel9cis_rule_6_3_4_1 or
-      rhel9cis_rule_6_3_4_2 or
-      rhel9cis_rule_6_3_4_3 or
-      rhel9cis_rule_6_3_4_4
+    - rhel9cis_rule_6_2_4_1 or
+      rhel9cis_rule_6_2_4_2 or
+      rhel9cis_rule_6_2_4_3 or
+      rhel9cis_rule_6_2_4_4
   tags: always
   ansible.builtin.shell: |
     set -o pipefail
@@ -356,47 +403,23 @@
 
 - name: "PRELIM | AUDIT | Audit conf and rules files | list files"
   when:
-    - rhel9cis_rule_6_3_4_5 or
-      rhel9cis_rule_6_3_4_6 or
-      rhel9cis_rule_6_3_4_7
+    - rhel9cis_rule_6_2_4_5 or
+      rhel9cis_rule_6_2_4_6 or
+      rhel9cis_rule_6_2_4_7
   tags:
     - level2-server
     - level2-workstation
     - patch
     - auditd
-    - rule_6.3.4.5
-    - rule_6.3.4.6
-    - rule_6.3.4.7
+    - rule_6.2.4.5
+    - rule_6.2.4.6
+    - rule_6.2.4.7
   ansible.builtin.find:
     path: /etc/audit
     file_type: file
     recurse: true
     patterns: '*.conf,*.rules'
   register: prelim_auditd_conf_files
-
-- name: "PRELIM | AUDIT | Discover Interactive UID_MIN and UID_MAX from /etc/login.defs"
-  when: rhel9cis_discover_int_uid
-  tags: always
-  block:
-    - name: "PRELIM | AUDIT | Capture UID_MIN from /etc/login.defs"
-      ansible.builtin.command: awk '/^UID_MIN/ {print $2}' /etc/login.defs
-      changed_when: false
-      failed_when: false
-      check_mode: false
-      register: prelim_uid_min_id
-
-    - name: "PRELIM | AUDIT | Capture UID_MAX from /etc/login.defs"
-      ansible.builtin.command: awk '/^UID_MAX/ {print $2}' /etc/login.defs
-      changed_when: false
-      failed_when: false
-      check_mode: false
-      register: prelim_uid_max_id
-
-- name: "PRELIM | AUDIT | Set facts for interactive UID/GID ranges"
-  tags: always
-  ansible.builtin.set_fact:
-    prelim_min_int_uid: "{{ prelim_uid_min_id.stdout | default(min_int_uid) }}"
-    prelim_max_int_uid: "{{ prelim_uid_max_id.stdout | default(max_int_uid) }}"
 
 - name: "PRELIM | AUDIT | Gather the package facts after prelim"
   tags: always

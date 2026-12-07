@@ -1,0 +1,85 @@
+---
+
+- name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured"
+  when: rhel9cis_rule_6_1_3_1
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - logfiles
+    - rule_6.1.3.1
+    - NIST800-53R5_AC-3
+    - NIST800-53R5_MP-2
+  block:
+    - name: "6.1.3.1 | AUDIT | Ensure access to all logfiles has been configured | Find log files not at the strictest baseline"
+      ansible.builtin.shell: |
+        set -o pipefail
+        find -L /var/log -type f \( -perm /0137 -o ! -user root -o ! -group root \) -exec stat -Lc '%n|%U|%G' {} + 2>/dev/null || true
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      register: discovered_logfiles
+
+    - name: "6.1.3.1 | AUDIT | Ensure access to all logfiles has been configured | Drop excluded log files"
+      ansible.builtin.set_fact:
+        discovered_logfiles_to_set: "{% set ns = namespace(keep=[]) %}{% for l in discovered_logfiles.stdout_lines %}{% if rhel9cis_logfile_perms_exclude | length == 0 or l.split('|')[0] is not search(rhel9cis_logfile_perms_exclude | join('|')) %}{% set ns.keep = ns.keep + [l] %}{% endif %}{% endfor %}{{ ns.keep }}"
+
+    - name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured | Login accounting logs 0664"
+      when: item.split('|')[0] is match('/var/log/((u|b|w)tmp|lastlog)')
+      ansible.builtin.file:
+        path: "{{ item.split('|')[0] }}"
+        mode: 'ug-x,o-wx'
+      failed_when: discovered_logfile_tmp_list.state not in ['file', 'link', 'absent']
+      register: discovered_logfile_tmp_list
+      loop: "{{ discovered_logfiles_to_set }}"
+
+    - name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured | systemd journal files 0640"
+      when: item.split('|')[0] is search('\.journal~?$')
+      ansible.builtin.file:
+        path: "{{ item.split('|')[0] }}"
+        mode: 'u-x,g-wx,o-rwx'
+      failed_when: discovered_logfile_journal_list.state not in ['file', 'link', 'absent']
+      register: discovered_logfile_journal_list
+      loop: "{{ discovered_logfiles_to_set }}"
+
+    - name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured | Package manager and cloud or agent logs 0644"
+      when:
+        - item.split('|')[0] is not match('/var/log/((u|b|w)tmp|lastlog)')
+        - item.split('|')[0] is not search('\.journal~?$')
+        - item.split('|')[0] is match('/var/log/(dnf\.|dnf5\.log|hawkey\.log|yum\.log|cloud-init\.log|localmessages|waagent\.log|README$)')
+      ansible.builtin.file:
+        path: "{{ item.split('|')[0] }}"
+        mode: 'u-x,go-wx'
+      failed_when: discovered_logfile_pkg_list.state not in ['file', 'link', 'absent']
+      register: discovered_logfile_pkg_list
+      loop: "{{ discovered_logfiles_to_set }}"
+
+    - name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured | Service account logs 0640"
+      when:
+        - item.split('|')[0] is not match('/var/log/((u|b|w)tmp|lastlog)')
+        - item.split('|')[0] is not search('\.journal~?$')
+        - item.split('|')[0] is not match('/var/log/(dnf\.|dnf5\.log|hawkey\.log|yum\.log|cloud-init\.log|localmessages|waagent\.log|README$)')
+        - item.split('|')[1] not in ['root', 'syslog']
+      ansible.builtin.file:
+        path: "{{ item.split('|')[0] }}"
+        mode: 'u-x,g-wx,o-rwx'
+      failed_when: discovered_logfile_svc_list.state not in ['file', 'link', 'absent']
+      register: discovered_logfile_svc_list
+      loop: "{{ discovered_logfiles_to_set }}"
+
+    - name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured | General system logs 0640 root or adm group"
+      when:
+        - item.split('|')[0] is not match('/var/log/((u|b|w)tmp|lastlog)')
+        - item.split('|')[0] is not search('\.journal~?$')
+        - item.split('|')[0] is not match('/var/log/(dnf\.|dnf5\.log|hawkey\.log|yum\.log|cloud-init\.log|localmessages|waagent\.log|README$)')
+        - item.split('|')[1] in ['root', 'syslog']
+      ansible.builtin.file:
+        path: "{{ item.split('|')[0] }}"
+        group: "{{ (item.split('|')[2] in ['root', 'adm']) | ternary(omit, 'root') }}"
+        mode: 'u-x,g-wx,o-rwx'
+      failed_when: discovered_logfile_general_list.state not in ['file', 'link', 'absent']
+      register: discovered_logfile_general_list
+      loop: "{{ discovered_logfiles_to_set }}"
