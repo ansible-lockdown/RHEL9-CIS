@@ -1,7 +1,5 @@
 ---
 
-# The CIS Control wants IPv6 disabled if not in use.
-# We are using the rhel9cis_ipv6_required to specify if you have IPv6 in use
 - name: "3.1.1 | PATCH | Ensure IPv6 status is identified"
   when:
     - not rhel9cis_ipv6_required
@@ -42,19 +40,20 @@
       ansible.builtin.command: grubby --update-kernel=ALL --args="ipv6.disable=1"
       changed_when: true
 
-- name: "3.1.2 | PATCH | Ensure wireless interfaces are disabled"
+- name: "3.1.2 | PATCH | Ensure wireless interfaces are not available"
   when:
     - rhel9cis_rule_3_1_2
     - not system_is_container
     - prelim_wireless_adapters.stdout | length > 0
   tags:
     - level1-server
+    - automated
     - patch
+    - NIST800-53R5_AC-18_1
     - rule_3.1.2
     - wireless
-    - NIST800-53R5_CM-7
   block:
-    - name: "3.1.2 | AUDIT | Ensure wireless interfaces are disabled | Discover wireless driver modules"
+    - name: "3.1.2 | AUDIT | Ensure wireless interfaces are not available | Discover wireless driver modules"
       ansible.builtin.shell: |
         set -o pipefail
         for l_dir in $(find /sys/class/net/*/ -type d -name wireless); do
@@ -67,7 +66,7 @@
       check_mode: false
       register: discovered_wireless_modules
 
-    - name: "3.1.2 | PATCH | Ensure wireless interfaces are disabled | Set modules un-loadable"
+    - name: "3.1.2 | PATCH | Ensure wireless interfaces are not available | Set modules un-loadable"
       ansible.builtin.lineinfile:
         path: "/etc/modprobe.d/{{ item }}.conf"
         regexp: '^\s*#?\s*install\s+{{ item }}(\s|$)'
@@ -76,7 +75,7 @@
         mode: 'u-x,go-rwx'
       loop: "{{ discovered_wireless_modules.stdout_lines }}"
 
-    - name: "3.1.2 | PATCH | Ensure wireless interfaces are disabled | Deny list modules"
+    - name: "3.1.2 | PATCH | Ensure wireless interfaces are not available | Deny list modules"
       ansible.builtin.lineinfile:
         path: "/etc/modprobe.d/{{ item }}.conf"
         regexp: '^\s*#?\s*blacklist\s+{{ item }}(\s|$)'
@@ -85,17 +84,27 @@
         mode: 'u-x,go-rwx'
       loop: "{{ discovered_wireless_modules.stdout_lines }}"
 
-    - name: "3.1.2 | PATCH | Ensure wireless interfaces are disabled | Unload modules"
+    - name: "3.1.2 | PATCH | Ensure wireless interfaces are not available | Unload modules"
       community.general.modprobe:
         name: "{{ item }}"
         state: absent
       loop: "{{ discovered_wireless_modules.stdout_lines }}"
+      failed_when:
+        - discovered_wireless_unload.failed | default(false)
+        - discovered_wireless_unload.msg | default('') is not search('is in use|is builtin')
+      register: discovered_wireless_unload
+
+    - name: "3.1.2 | PATCH | Ensure wireless interfaces are not available | Reboot required while a wireless module is in use"
+      when: discovered_wireless_unload.results | default([]) | selectattr('stderr', 'defined') | map(attribute='stderr') | select('search', 'in use') | list | length > 0
+      ansible.builtin.set_fact:
+        change_requires_reboot: true
 
 - name: "3.1.3 | PATCH | Ensure bluetooth services are not in use"
   when: rhel9cis_rule_3_1_3
   tags:
     - level1-server
     - level2-workstation
+    - automated
     - patch
     - bluetooth
     - rule_3.1.3

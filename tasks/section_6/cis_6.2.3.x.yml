@@ -1,267 +1,529 @@
 ---
 
-- name: "6.2.3.1 | PATCH | Ensure rsyslog is installed"
-  when:
-    - "'rsyslog' not in ansible_facts['packages']"
-    - rhel9cis_rule_6_2_3_1
+- name: "6.2.3.1 | PATCH | Ensure modification of the /etc/sudoers file is collected"
+  when: rhel9cis_rule_6_2_3_1
   tags:
-    - level1-server
-    - level1-workstation
+    - level2-server
+    - level2-workstation
+    - automated
     - patch
-    - rsyslog
+    - auditd
     - rule_6.2.3.1
-    - NIST800-53R5_AU-2
     - NIST800-53R5_AU-3
-    - NIST800-53R5_AU-12
-  ansible.builtin.package:
-    name: rsyslog
-    state: present
+  ansible.builtin.set_fact:
+    update_audit_template: true
 
-- name: "6.2.3.2 | PATCH | Ensure rsyslog service is enabled and active"
+- name: "6.2.3.2 | PATCH | Ensure actions as another user are always logged"
   when: rhel9cis_rule_6_2_3_2
   tags:
-    - level1-server
-    - level1-workstation
+    - level2-server
+    - level2-workstation
+    - automated
     - patch
-    - rsyslog
+    - auditd
     - rule_6.2.3.2
-    - NIST800-53R5_AU-2
     - NIST800-53R5_AU-3
-    - NIST800-53R5_AU-12
-  ansible.builtin.systemd:
-    name: rsyslog
-    enabled: true
-    state: started
+  ansible.builtin.set_fact:
+    update_audit_template: true
 
-- name: "6.2.3.3 | PATCH | Ensure journald is configured to send logs to rsyslog"
+- name: "6.2.3.3 | PATCH | Ensure events that modify the sudo log file are collected"
   when: rhel9cis_rule_6_2_3_3
   tags:
-    - level1-server
-    - level1-workstation
+    - level2-server
+    - level2-workstation
+    - automated
     - patch
+    - auditd
     - rule_6.2.3.3
-    - NIST800-53R5_AC-3
-    - NIST800-53R5_AU-2
-    - NIST800-53R5_AU-4
     - NIST800-53R5_AU-12
-    - NIST800-53R5_MP-2
-  ansible.builtin.lineinfile:
-    path: /etc/systemd/journald.conf
-    regexp: "^#ForwardToSyslog=|^ForwardToSyslog="
-    line: ForwardToSyslog=yes
-  notify: Restart rsyslog
+  ansible.builtin.set_fact:
+    update_audit_template: true
 
-- name: "6.2.3.4 | PATCH | Ensure rsyslog log file creation mode is configured"
+- name: "6.2.3.4 | PATCH | Ensure events that modify date and time information are collected"
   when: rhel9cis_rule_6_2_3_4
   tags:
-    - level1-server
-    - level1-workstation
+    - level2-server
+    - level2-workstation
+    - automated
     - patch
-    - rsyslog
+    - auditd
     - rule_6.2.3.4
-    - NIST800-53R5_AC-3
-    - NIST800-53R5_AC-6
-    - NIST800-53R5_MP-2
-  ansible.builtin.lineinfile:
-    path: /etc/rsyslog.conf
-    regexp: '^\$FileCreateMode'
-    line: '$FileCreateMode 0640'
-  notify: Restart rsyslog
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.set_fact:
+    update_audit_template: true
 
-- name: "6.2.3.5 | PATCH | Ensure rsyslog logging is configured"
+- name: "6.2.3.5 | PATCH | Ensure events that modify sethostname and setdomainname are collected"
   when: rhel9cis_rule_6_2_3_5
   tags:
-    - level1-server
-    - level1-workstation
+    - level2-server
+    - level2-workstation
+    - automated
     - patch
-    - rsyslog
+    - auditd
     - rule_6.2.3.5
-    - NIST800-53R5_AU-2
-    - NIST800-53R5_AU-7
-    - NIST800-53R5_AU-12
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.6 | PATCH | Ensure events that modify /etc/issue and /etc/issue.net are collected"
+  when: rhel9cis_rule_6_2_3_6
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.6
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.7 | PATCH | Ensure events that modify /etc/hosts and /etc/hostname are collected"
+  when: rhel9cis_rule_6_2_3_7
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.7
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.8 | PATCH | Ensure events that modify /etc/sysconfig/network and /etc/NetworkManager/system-connections/ are collected"
+  when: rhel9cis_rule_6_2_3_8
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.8
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.9 | PATCH | Ensure events that modify /etc/NetworkManager directory are collected"
+  when: rhel9cis_rule_6_2_3_9
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.9
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.10 | PATCH | Ensure use of privileged commands are collected"
+  when: rhel9cis_rule_6_2_3_10
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.10
+    - NIST800-53R5_AU-3
   block:
-    - name: "6.2.3.5 | AUDIT | Ensure logging is configured | rsyslog current config message out"
+    - name: "6.2.3.10 | AUDIT | Ensure use of privileged commands are collected | Find privileged commands"
       ansible.builtin.shell: |
         set -o pipefail
-        cat /etc/rsyslog.conf | grep -Ev "^#|^$"
+        for i in $(findmnt -n -l -k -it "$(awk '/nodev/ { print $2 }' /proc/filesystems | paste -sd,)" | grep -Pv "noexec|nosuid" | awk '{ print $1 }'{% if rhel9cis_priv_command_excluded_mounts | length > 0 %} | grep -Ev '^({{ rhel9cis_priv_command_excluded_mounts | join('|') }})$'{% endif %}); do
+          find "$i" -xdev \( -path "*/containers/storage/*" -o -path "*/containerd/*" -o -path "*/kubelet/*" -o -path "/snap/*" \) -prune -o -perm /6000 -type f -print 2>/dev/null
+        done | sort -u
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
       failed_when: false
       check_mode: false
-      register: discovered_configured_rsyslog
+      register: discovered_priv_procs
 
-    - name: "6.2.3.5 | AUDIT | Ensure logging is configured | rsyslog current config message out"
-      ansible.builtin.debug:
-        msg:
-          - "These are the current logging configurations for rsyslog, please review:"
-          - "{{ discovered_configured_rsyslog.stdout_lines }}"
+    - name: "6.2.3.10 | PATCH | Ensure use of privileged commands are collected | Update audit template"
+      ansible.builtin.set_fact:
+        update_audit_template: true
 
-    - name: "6.2.3.5 | PATCH | Ensure rsyslog logging is configured | mail.* log setting"
-      when: rhel9cis_rsyslog_ansiblemanaged
-      ansible.builtin.blockinfile:
-        path: /etc/rsyslog.conf
-        marker: "# {mark} MAIL LOG SETTINGS - CIS benchmark - Ansible-lockdown"
-        block: |
-          # mail logging additions to meet CIS standards
-          mail.*                                                  -/var/log/mail
-          mail.info                                               -/var/log/mail.info
-          mail.warning                                            -/var/log/mail.warning
-          mail.err                                                /var/log/mail.err
-        insertafter: '# Log all the mail messages in one place.'
-      notify: Restart rsyslog
-
-    - name: "6.2.3.5 | PATCH | Ensure rsyslog logging is configured | news.crit log setting"
-      when: rhel9cis_rsyslog_ansiblemanaged
-      ansible.builtin.blockinfile:
-        path: /etc/rsyslog.conf
-        state: present
-        marker: "# {mark} NEWS LOG SETTINGS - CIS benchmark - Ansible-lockdown"
-        block: |
-          # news logging additions to meet CIS standards
-          news.crit                                               -/var/log/news/news.crit
-          news.notice                                             -/var/log/news/news.crit
-        insertafter: '# Save news errors of level crit and higher in a special file.'
-      notify: Restart rsyslog
-
-    - name: "6.2.3.5 | PATCH | Ensure rsyslog logging is configured | Misc. log setting"
-      when: rhel9cis_rsyslog_ansiblemanaged
-      ansible.builtin.blockinfile:
-        path: /etc/rsyslog.conf
-        state: present
-        marker: "# {mark} MISC. LOG SETTINGS - CIS benchmark - Ansible-lockdown"
-        block: |
-          # misc. logging additions to meet CIS standards
-          *.=warning;*.=err                                        -/var/log/warn
-          *.crit                                                   /var/log/warn
-          *.*;mail.none;news.none                                  /var/log/messages
-        insertbefore: '# ### sample forwarding rule ###'
-      notify: Restart rsyslog
-
-    - name: "6.2.3.5 | PATCH | Ensure rsyslog logging is configured | Local log settings"
-      ansible.builtin.blockinfile:
-        path: /etc/rsyslog.conf
-        state: present
-        marker: "#{mark} LOCAL LOG SETTINGS - CIS benchmark - Ansible-lockdown"
-        block: |
-          # local log settings to meet CIS standards
-          local0,local1.*                                          -/var/log/localmessages
-          local2,local3.*                                          -/var/log/localmessages
-          local4,local5.*                                          -/var/log/localmessages
-          local6,local7.*                                          -/var/log/localmessages
-          *.emerg                                                    :omusrmsg:*
-        insertafter: '#### RULES ####'
-      notify: Restart rsyslog
-
-    - name: "6.2.3.5 | PATCH | Ensure rsyslog logging is configured | Auth Settings"
-      ansible.builtin.blockinfile:
-        path: /etc/rsyslog.conf
-        state: present
-        marker: "#{mark} Auth SETTINGS - CIS benchmark - Ansible-lockdown"
-        block: |
-          # Private settings to meet CIS standards
-          auth,authpriv.*                                           /var/log/secure
-        insertafter: '#### RULES ####'
-      notify: Restart rsyslog
-
-    - name: "6.2.3.5 | PATCH | Ensure rsyslog logging is configured | Cron Settings"
-      ansible.builtin.blockinfile:
-        path: /etc/rsyslog.conf
-        state: present
-        marker: "#{mark} Cron SETTINGS - CIS benchmark - Ansible-lockdown"
-        block: |
-          # Cron settings to meet CIS standards
-          cron.*                                                   /var/log/cron
-        insertafter: '#### RULES ####'
-      notify: Restart rsyslog
-
-- name: "6.2.3.6 | PATCH | Ensure rsyslog is configured to send logs to a remote log host"
-  when:
-    - rhel9cis_rule_6_2_3_6
-    - rhel9cis_remote_log_server
+- name: "6.2.3.11 | PATCH | Ensure unsuccessful file access attempts are collected"
+  when: rhel9cis_rule_6_2_3_11
   tags:
-    - level1-server
-    - level1-workstation
+    - level2-server
+    - level2-workstation
+    - automated
     - patch
-    - rsyslog
-    - rule_6.2.3.6
-    - NIST800-53R5_AU-6
-  ansible.builtin.blockinfile:
-    path: /etc/rsyslog.conf
-    state: present
-    block: |
-      # target can be IP or FQDN
-      *.* action(type="omfwd" target="{{ rhel9cis_remote_log_host }}" port="{{ rhel9cis_remote_log_port }}" protocol="{{ rhel9cis_remote_log_protocol }}" action.resumeRetryCount="{{ rhel9cis_remote_log_retrycount }}" queue.type="LinkedList" queue.size="{{ rhel9cis_remote_log_queuesize }}")
-    insertafter: EOF
-  failed_when:
-    - discovered_rsyslog_remote_host is failed
-    - discovered_rsyslog_remote_host.rc != 257
-  register: discovered_rsyslog_remote_host
-  notify: Restart rsyslog
-
-- name: "6.2.3.7 | PATCH | Ensure rsyslog is not configured to receive logs from a remote client"
-  when: rhel9cis_rule_6_2_3_7
-  tags:
-    - level1-server
-    - level1-workstation
-    - patch
-    - rsyslog
-    - rule_6.2.3.7
-    - NIST800-53R5_AU-2
-    - NIST800-53R5_AU-7
+    - auditd
     - NIST800-53R5_AU-12
-    - NIST800-53R5_CM-6
-  block:
-    - name: "6.2.3.7 | PATCH | Ensure rsyslog is not configured to receive logs from a remote client | When not log host"
-      when: not rhel9cis_system_is_log_server
-      ansible.builtin.replace:
-        path: /etc/rsyslog.conf
-        regexp: '{{ item }}'
-        replace: '#\1'
-      notify: Restart rsyslog
-      loop:
-        - '^(\$ModLoad imtcp)'
-        - '^(\$InputTCPServerRun)'
-        - '^(module\(load="imtcp"\))'
-        - '^(input\(type="imtcp")'
+    - rule_6.2.3.11
+  ansible.builtin.set_fact:
+    update_audit_template: true
 
-    - name: "6.2.3.7 | PATCH | Ensure rsyslog is not configured to receive logs from a remote client | When log host"
-      when: rhel9cis_system_is_log_server
-      ansible.builtin.replace:
-        path: /etc/rsyslog.conf
-        regexp: '^#(.*{{ item }}.*)'
-        replace: '\1'
-      notify: Restart rsyslog
-      loop:
-        - 'ModLoad imtcp'
-        - 'InputTCPServerRun'
-
-- name: "6.2.3.8 | PATCH | Ensure rsyslog logrotate is configured"
-  when: rhel9cis_rule_6_2_3_8
+- name: "6.2.3.12 | PATCH | Ensure events that modify /etc/group information are collected"
+  when: rhel9cis_rule_6_2_3_12
   tags:
-    - level1-server
-    - level1-workstation
-    - manual
+    - level2-server
+    - level2-workstation
+    - automated
     - patch
-    - logrotate
-    - rule_6.2.3.8
-    - NIST800-53R5_AU-8
+    - auditd
+    - rule_6.2.3.12
+    - NIST800-53R5_AU-3
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.13 | PATCH | Ensure events that modify /etc/passwd information are collected"
+  when: rhel9cis_rule_6_2_3_13
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.13
+    - NIST800-53R5_AU-3
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.14 | PATCH | Ensure events that modify /etc/shadow and /etc/gshadow are collected"
+  when: rhel9cis_rule_6_2_3_14
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.14
+    - NIST800-53R5_AU-3
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.15 | PATCH | Ensure events that modify /etc/security/opasswd are collected"
+  when: rhel9cis_rule_6_2_3_15
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.15
+    - NIST800-53R5_AU-3
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.16 | PATCH | Ensure events that modify /etc/nsswitch.conf file are collected"
+  when: rhel9cis_rule_6_2_3_16
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.16
+    - NIST800-53R5_AU-3
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.17 | PATCH | Ensure events that modify /etc/pam.conf and /etc/pam.d/ information are collected"
+  when: rhel9cis_rule_6_2_3_17
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.17
+    - NIST800-53R5_AU-3
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.18 | PATCH | Ensure discretionary access control permission modification events chmod,fchmod,fchmodat are collected"
+  when: rhel9cis_rule_6_2_3_18
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.18
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.19 | PATCH | Ensure discretionary access control permission modification events chown,fchown,lchown,fchownat are collected"
+  when: rhel9cis_rule_6_2_3_19
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.19
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.20 | PATCH | Ensure discretionary access control permission modification events setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr collected"
+  when: rhel9cis_rule_6_2_3_20
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.20
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.21 | PATCH | Ensure successful file system mounts are collected"
+  when: rhel9cis_rule_6_2_3_21
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - NIST800-53R5_AU-12
+    - rule_6.2.3.21
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.22 | PATCH | Ensure session initiation information is collected"
+  when: rhel9cis_rule_6_2_3_22
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.22
+    - NIST800-53R5_AU-3
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.23 | PATCH | Ensure login and logout events are collected"
+  when: rhel9cis_rule_6_2_3_23
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - NIST800-53R5_AU-12
+    - rule_6.2.3.23
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.24 | PATCH | Ensure unlink file deletion events by users are collected"
+  when: rhel9cis_rule_6_2_3_24
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.24
+    - NIST800-53R5_AU-12
+    - NIST800-53R5_SC-7
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.25 | PATCH | Ensure rename file deletion events by users are collected"
+  when: rhel9cis_rule_6_2_3_25
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.25
+    - NIST800-53R5_AU-12
+    - NIST800-53R5_SC-7
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.26 | PATCH | Ensure events that modify the system's Mandatory Access Controls are collected"
+  when: rhel9cis_rule_6_2_3_26
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.26
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.27 | PATCH | Ensure successful and unsuccessful attempts to use the chcon command are collected"
+  when: rhel9cis_rule_6_2_3_27
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.27
+    - NIST800-53R5_AU-2
+    - NIST800-53R5_AU-12
+    - NIST800-53R5_SI-5
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.28 | PATCH | Ensure successful and unsuccessful attempts to use the setfacl command are collected"
+  when: rhel9cis_rule_6_2_3_28
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.28
+    - NIST800-53R5_AU-2
+    - NIST800-53R5_AU-12
+    - NIST800-53R5_SI-5
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.29 | PATCH | Ensure successful and unsuccessful attempts to use the chacl command are collected"
+  when: rhel9cis_rule_6_2_3_29
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.29
+    - NIST800-53R5_AU-2
+    - NIST800-53R5_AU-12
+    - NIST800-53R5_SI-5
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.30 | PATCH | Ensure successful and unsuccessful attempts to use the usermod command are collected"
+  when: rhel9cis_rule_6_2_3_30
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.30
+    - NIST800-53R5_AU-2
+    - NIST800-53R5_AU-12
+    - NIST800-53R5_SI-5
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.31 | PATCH | Ensure kernel module loading unloading and modification is collected"
+  when: rhel9cis_rule_6_2_3_31
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - NIST800-53R5_AU-12
+    - rule_6.2.3.31
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: '6.2.3.32 | PATCH | Ensure kernel "init_module" and "finit_module" loading unloading and modification is collected'
+  when: rhel9cis_rule_6_2_3_32
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.32
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: '6.2.3.33 | PATCH | Ensure kernel "delete_module" loading unloading and modification is collected'
+  when: rhel9cis_rule_6_2_3_33
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.33
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.34 | PATCH | Ensure the audit configuration is loaded regardless of errors"
+  when: rhel9cis_rule_6_2_3_34
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - NIST800-53R5_AU-12
+    - rule_6.2.3.34
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.35 | PATCH | Ensure the audit configuration is immutable"
+  when: rhel9cis_rule_6_2_3_35
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - NIST800-53R5_AU-9
+    - rule_6.2.3.35
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.36 | PATCH | Ensure the running and on disk configuration is the same"
+  when: rhel9cis_rule_6_2_3_36
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - auditd
+    - rule_6.2.3.36
+    - NIST800-53R5_AU-3
   block:
-    - name: "6.2.3.8 | PATCH | Ensure rsyslog logrotate is configured | installed"
-      ansible.builtin.package:
-        name: rsyslog-logrotate
-        state: present
+    - name: "6.2.3.36 | AUDIT | Ensure the running and on disk configuration is the same | Check merged rules"
+      when: not ansible_check_mode or 'audit' in ansible_facts['packages']
+      ansible.builtin.command: augenrules --check
+      changed_when: false
+      failed_when: discovered_augenrules_check.rc not in [ 0, 1 ]
+      check_mode: false
+      register: discovered_augenrules_check
 
-    - name: "6.2.3.8 | PATCH | Ensure rsyslog logrotate is configured | scheduled"
-      ansible.builtin.systemd:
-        name: logrotate.timer
-        state: started
-        enabled: true
+    - name: "6.2.3.36 | PATCH | Ensure the running and on disk configuration is the same | Merge and load rules"
+      when:
+        - discovered_augenrules_check.stdout is defined
+        - discovered_augenrules_check.stdout is not search('No change')
+        - prelim_auditd_immutable_check.rc != 0
+      ansible.builtin.command: augenrules --load
+      changed_when: true
 
-    - name: "6.2.3.8 | PATCH | Ensure rsyslog logrotate is configured | set rsyslog conf"
-      ansible.builtin.template:
-        src: etc/logrotate.d/rsyslog_log.j2
-        dest: /etc/logrotate.d/rsyslog_log
-        owner: root
-        group: root
-        mode: 'g-wx,o-rwx'
+- name: Auditd | 6.2.3.x | Auditd controls updated
+  when: update_audit_template
+  tags:
+    - patch
+    - auditd
+  ansible.builtin.debug:
+    msg: "Auditd Controls handled in POST using template - updating /etc/auditd/rules.d/99_auditd.rules"
+  changed_when: false

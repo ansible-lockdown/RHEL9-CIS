@@ -11,7 +11,7 @@ This `molecule/` directory ships two scenarios. Pick the right one before runnin
 | **When to use** | Every QA cycle, before merging/pushing. This is the **gating scenario**. | Occasional sanity check against Red Hat's upstream UBI image (e.g. confirm role still applies on the registry image, not just on the Rocky variant). |
 | **Container image** | `rockylinux/rockylinux:9-ubi-init` | `redhat/ubi9-init:latest` |
 | **Container name** | `rhel9-cis-qa` | `rhel9-cis-ubi` |
-| **Audit branch** | `benchmark_v2.0.0` (from `vars/audit.yml` via `benchmark_version` in `defaults/main.yml`) | same as `default/` |
+| **Audit branch** | `benchmark_v3.0.0` (`audit_git_version` in `defaults/main/audit.yml`, from `benchmark_version` in `defaults/main/main.yml`) | same as `default/` |
 | **`rhel9cis_disruption_high`** | `true` (exercises full code path) | `false` (conservative) |
 | **`fetch_audit_output`** | `true` (auto-copies audit JSONs out to `_temp_fetched_audits/`) | not set (audit results stay inside the container; `docker cp` them out manually) |
 | **`prepare.yml` package set** | Full (audit, aide, chrony, rsyslog, logrotate, cronie, acl, kmod, dnf-plugins-core, python3-libselinux, python3-policycoreutils, python3-dnf-plugin-versionlock, tmux, git, procps-ng) | Subset; some packages aren't in UBI repos so installs run with `ignore_errors: true` |
@@ -23,7 +23,7 @@ The rest of this document focuses on the `default/` scenario. To run the `ubi/` 
 
 ## What this scenario does
 
-Molecule spins up a throwaway Rocky 9 Docker container, applies the **whole** Ansible Lockdown RHEL 9 CIS role against it, then runs the paired goss audit (from the `RHEL9-CIS-Audit` repo) to see how many controls passed and how many still fail. It's the gating test you run before merging or pushing benchmark changes.
+Molecule spins up a throwaway Rocky 9 Docker container, applies the **whole** Ansible Lockdown RHEL 9 CIS role against it, then runs the paired audit with syver (from the `RHEL9-CIS-Audit` repo) to see how many controls passed and how many still fail. It's the gating test you run before merging or pushing benchmark changes.
 
 End-to-end you get:
 1. A clean container booted into systemd.
@@ -43,7 +43,7 @@ If steps 3 and 4 both report `failed=0` and step 6 shows the post-audit failure 
 | Python 3.10+ | Ansible / Molecule are Python tools | `python3 --version` |
 | Ansible venv with `ansible-core >= 2.19`, `molecule`, `molecule-plugins[docker]`, `docker`, `passlib` | Runtime deps for the test | `pip list \| grep -E 'ansible\|molecule'` |
 | `git` on the controller | Audit content is cloned from `RHEL9-CIS-Audit` | `git --version` |
-| Local clones of **both** `Private-RHEL9-CIS` AND `RHEL9-CIS-Audit` (or network access so the audit repo can be cloned at runtime) | The role pulls audit goss content from the audit repo during converge | `git -C <path-to>/RHEL9-CIS-Audit status` |
+| Local clones of **both** `Private-RHEL9-CIS` AND `RHEL9-CIS-Audit` (or network access so the audit repo can be cloned at runtime) | The role pulls the audit content from the audit repo during converge | `git -C <path-to>/RHEL9-CIS-Audit status` |
 
 One-time venv setup (skip if you already have one):
 
@@ -88,7 +88,7 @@ After `molecule converge` completes, look at:
   rhel9-cis-qa-RHEL9-CIS-v<ver>_post_scan_<timestamp>.json
 ```
 
-The JSONs are goss output - each has a `results: []` array where every entry has a `successful: true|false` field. Compare pre vs. post:
+The JSONs are syver output (same format as goss) - each has a `results: []` array where every entry has a `successful: true|false` field. Compare pre vs. post:
 
 ```bash
 # How many controls passed before remediation?
@@ -123,11 +123,11 @@ rhel9-cis-qa : ok=238  changed=73  unreachable=0  failed=0  skipped=547  rescued
 
 The post-scan will still show some controls failing. Most fall into three buckets that aren't role bugs - they're inherent to containerised testing:
 
-1. **SSH-config controls** (banner, ciphers, KexAlgorithms, MACs, idle timeouts, login grace time): these check `/etc/ssh/sshd_config`, which doesn't exist because `openssh-server` is intentionally NOT installed (running sshd inside Docker is an anti-pattern; containers use `docker exec` for shell access). The role's `when: rhel9cis_ssh_required` gate handles this correctly on real hosts.
+1. **SSH-config controls** (banner, ciphers, KexAlgorithms, MACs, idle timeouts, login grace time): these check `/etc/ssh/sshd_config`, which doesn't exist because `openssh-server` is intentionally NOT installed (running sshd inside Docker is an anti-pattern; containers use `docker exec` for shell access). `vars/is_container.yml` turns the 5.1.x sshd controls off in containers; on real hosts they run.
 
 2. **User-state controls** (password complexity, password lifetime, dotfile audit): need real interactive users (UID >= 1000) with shadow entries and home directories. Containers only have system accounts, so the controls can't satisfy their preconditions.
 
-3. **Kernel / mount controls**: any control gated by `not system_is_container` is intentionally skipped during remediation (auditd, kernel sysctls, mount options, partition checks) because containers share the host kernel. Audit still runs the goss tests, so they report as failing.
+3. **Kernel / mount controls**: any control gated by `not system_is_container` is intentionally skipped during remediation (auditd, kernel sysctls, mount options, partition checks) because containers share the host kernel. Audit still runs those tests, so they report as failing.
 
 None of these warrant fixing the role. They're the expected delta between a containerised test and a real RHEL 9 host.
 
@@ -139,7 +139,7 @@ None of these warrant fixing the role. They're the expected delta between a cont
 | Pre-task fails with "Failed to download metadata" | UBI image can't reach repos, or no network | Check Docker network; some packages may be unavailable in UBI - that's expected (see `ignore_errors` in `ubi/prepare.yml`) |
 | Converge #2 fails on a task that passed in #1 | Ansible 2.19+ struct-vs-string type-check tripping a `when:` clause | Inspect the offending task's `when:` - look for quoted-string-as-boolean bugs |
 | `Conditional result (True) was derived from value of type 'str'` | Ansible 2.19+ rejects when-clauses whose final value is a non-boolean string | Remove the quotes; the RHS should be a bare Jinja expression |
-| `verify` step empty / passes trivially | Expected - this role's primary validation is the goss audit JSONs, not molecule's `verifier:` plays | Inspect the audit JSONs instead |
+| `verify` step empty / passes trivially | Expected - this role's primary validation is the audit JSONs, not molecule's `verifier:` plays | Inspect the audit JSONs instead |
 
 ## Why no Ansible pinning is needed
 
@@ -165,9 +165,9 @@ RHEL 9 / Rocky 9 ship Python 3.9 by default with full `dnf` Python bindings, so 
 
 ## Overriding the audit branch
 
-The audit clone branch is set in `vars/audit.yml` as `audit_git_version: "benchmark_{{ benchmark_version }}"` (currently `benchmark_v2.0.0` via `benchmark_version` in `defaults/main.yml`). That file is loaded with role-vars precedence, so values in `converge.yml` or `molecule.yml` `host_vars` **cannot** override it.
+The audit clone branch is set in `defaults/main/audit.yml` as `audit_git_version: "benchmark_{{ benchmark_version }}"` (currently `benchmark_v3.0.0` via `benchmark_version` in `defaults/main/main.yml`). It is a role default, so `converge.yml` `vars:`, `molecule.yml` `host_vars` or `--extra-vars` can all override it.
 
-For normal molecule runs, no override is needed. When QA'ing an unpublished branch on `RHEL9-CIS-Audit`, pass `--extra-vars` after the `--` separator (the only precedence level that wins over `vars/audit.yml`):
+For normal molecule runs, no override is needed. When QA'ing an unpublished branch on `RHEL9-CIS-Audit`, pass `--extra-vars` after the `--` separator, or set `audit_git_version` in `converge.yml`:
 
 ```bash
 # Single converge against a QA audit branch
@@ -180,11 +180,11 @@ molecule -s ubi converge -- --extra-vars 'audit_git_version=<your-qa-branch>'
 molecule destroy && molecule converge -- --extra-vars 'audit_git_version=<your-qa-branch>' && molecule converge && molecule verify
 ```
 
-Replace `<your-qa-branch>` with the git branch or tag on `RHEL9-CIS-Audit` (for example `benchmark_v2.0.0` or a feature branch name). The branch must exist on the remote before converge runs.
+Replace `<your-qa-branch>` with the git branch or tag on `RHEL9-CIS-Audit` (for example `benchmark_v3.0.0` or a feature branch name). The branch must exist on the remote before converge runs.
 
 ## Where to ask for help
 
 - This role's open issues: `github.com/ansible-lockdown/RHEL9-CIS/issues`
 - Ansible Lockdown Discord (linked from the role README badge)
 - Molecule docs: `molecule.readthedocs.io`
-- Goss output format: `github.com/goss-org/goss`
+- Syver (audit binary, reads the goss file format): `github.com/krameff/syver`

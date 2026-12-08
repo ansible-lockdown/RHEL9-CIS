@@ -14,10 +14,9 @@
 - name: "POST | AUDITD | Ensure use of privileged commands is collected"
   ansible.builtin.shell: |
     set -o pipefail
-    {% set egrep_exclude = "(" ~ (["asdfmnop"] + rhel9cis_priv_command_excluded_mounts) | join("|") ~ ")" -%}
-    for i in $(df | grep '^/dev' | grep -Ev '{{ egrep_exclude }}' | awk '{ print $NF }'); do
-      find $i -xdev -type f -perm /6000 2>/dev/null;
-    done
+    for i in $(findmnt -n -l -k -it "$(awk '/nodev/ { print $2 }' /proc/filesystems | paste -sd,)" | grep -Pv "noexec|nosuid" | awk '{ print $1 }'{% if rhel9cis_priv_command_excluded_mounts | length > 0 %} | grep -Ev '^({{ rhel9cis_priv_command_excluded_mounts | join('|') }})$'{% endif %}); do
+      find "$i" -xdev \( -path "*/containers/storage/*" -o -path "*/containerd/*" -o -path "*/kubelet/*" -o -path "/snap/*" \) -prune -o -perm /6000 -type f -print 2>/dev/null
+    done | sort -u
   args:
     executable: "{{ rhel9cis_shell_executable }}"
   changed_when: false
@@ -25,7 +24,7 @@
   check_mode: false
   register: discovered_privileged_commands
 
-- name: "POST | AUDITD | Apply auditd template for section 6.2.4.x"
+- name: "POST | AUDITD | Apply auditd template for section 6.2.3.x"
   when: update_audit_template
   vars:
     supported_syscalls: "{{ discovered_auditd_syscalls.stdout_lines }}"

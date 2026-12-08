@@ -1,5 +1,183 @@
 # Changes to RHEL9CIS
 
+## CIS Benchmark 3.0.0
+## December 2026 - QA fixes
+
+- ci: PR pipelines triggered by pull_request, not pull_request_target; fork and Dependabot PRs skipped
+- ci: first-interaction welcome job removed
+- ci: PR pipelines merged into lockdown_workflow.yml
+- ci: each run publishes its result as a pipeline badge
+- ci: test instance destroyed unless debug is enabled
+- ci: aws-actions/configure-aws-credentials 6.3.2
+- ci: actions/checkout 7.0.1, aws-actions/configure-aws-credentials 6.3.1
+- README: pipeline badges read the published results
+- README rendered from the common template
+- dependabot updates raised against the benchmark line
+- audit binary syver v0.22.0
+- rhel9cis_chrony_user: user chronyd runs as, passed to the audit
+- 2.3.3: OPTIONS keeps one -u rhel9cis_chrony_user, chronyd restarted
+- crypto policy module names NO-SSHWEAKCIPHERS and NO-SSHWEAKMACS
+- 1.1.1.x, 3.1.2, 3.2.x: in-use modules set reboot required
+- module unload failures reported unless the module is in use or builtin
+- 1.1.1.6: overlayfs lines replaced
+- 1.1.2.1.2 - 1.1.2.1.4: tmpfs /tmp from fstab gets the mount options
+- mount option handlers keep the fstab source, type, dump and passno
+- /tmp remount and tmp.mount reload errors reported
+- 1.8.6: Enable=true commented out in the xdmcp section only
+- 2.1.8, 2.1.14, 2.1.17: automation tag removed
+- 4.1.5, 4.1.6: rules written as permanent, firewalld reloaded
+- 4.1.x: ssh allowed when firewalld is not running
+- 5.1.x: sshd settings set in the global section, Match blocks untouched
+- 5.3.x: authselect custom profile edits skipped in check mode until the profile exists
+- 5.4.2.1: extra UID 0 accounts locked with the user module
+- 5.4.2.1: UID 0 discovery returns the accounts without failing
+- 5.4.2.2: non-root GID 0 users moved to their own group, not removed
+- 5.4.2.3: tagged audit
+- 6.2.3.10: privileged command rules kept on tag-filtered runs
+- 6.2.3.36, 6.3.3, 7.2.8: package-dependent tasks skipped in check mode until the package is installed
+- 6.2.4.2 - 6.2.4.4: hidden audit log files included
+- 7.1.11: world-writable and sticky-bit finds use the benchmark mount filter and exclusions
+- 7.1.11: paths removed during the run skipped
+- 7.2.9: skipped without interactive users
+- auditd immutable state read from the kernel
+- 60-disable_ipv6.conf: interfaces sorted, VLAN names written with /
+- journald SystemKeepFree 500M, RuntimeKeepFree 50M
+- UID_MIN and UID_MAX fall back to defaults when unset
+- UID_MIN and UID_MAX discovered before the pre-remediation audit
+- discovered UID_MIN and UID_MAX passed to the audit
+- Restart rsyslog handler skipped in check mode without rsyslog
+- initrd sysctl compare uses sha256sum
+- discovery tasks report command errors
+
+## November 2026 - QA fixes
+
+- audit binary syver v0.20.0
+- audit content in syver.yml - AUDIT_FILE syver.yml, syver_template tag
+- audit_bin_verify_signature: optional gpg check of the signed syver checksums
+- authselect select keeps features enabled on the current profile
+- authselect handlers flushed after 5.3.x
+- initrd rebuilt when its sysctl files differ, with rhel9cis_disruption_high
+- rhel9cis_logfile_perms_exclude: log files left out of 6.1.3.1
+- 2.1.18: nginx-plus removed with nginx (addresses https://github.com/ansible-lockdown/RHEL9-CIS/issues/483) - Thank you @JoannaSeen
+- 1.4.2: every file in /boot/grub2 set root:root 0600, no files created (addresses https://github.com/ansible-lockdown/RHEL9-CIS/issues/479) - Thank you @rajsshah86
+- 2.1.1: autofs masked when the package is absent
+- 5.1.x: sshd settings placed before Include and Match
+- 1.6.x, 5.1.5-5.1.7: crypto policy applied when the module is missing from the current policy
+- 5.4.2.7: system accounts selected by UID below UID_MIN or 65534, playbook user excluded
+- 5.4.2.7, 5.4.2.8: account names matched exactly
+- interactive users exclude /usr/bin/false and match whole account names
+- 5.4.1.x, 5.4.2.x, 7.2.2: user module never creates a home directory
+- 5.4.1.1: PASS_MAX_DAYS discovery min and max order
+- 5.4.1.5: existing user list follows rhel9cis_inactivelock.lock_days
+- 5.4.2.2: removed accounts dropped from the captured user lists
+- 5.3.3.1.3: even_deny_root and root_unlock_time removed in one run
+- 5.4.3.1: nologin lines in /etc/shells commented out
+- 5.4.3.4: compliant symbolic umask values left unchanged
+- 6.1.3.1: log files rotated away or symlinked do not fail the run
+- Grub2cfg handler failures no longer hidden
+- bridge passes rhel9cis_mta_postfix_installed
+- 1.2.2.1: package metadata refreshed before updating
+- 7.2.8: ACLs skip home directories that do not exist
+- 7.2.9: dot file owner matched by exact home path
+- 3.1.2: wireless discovery expands /sys/class/net
+- prelim cronie install gated on the 2.4.1.x rules
+- rhel9cis_passwd_ocredit defaults to -1
+- playbook user lock check matches the exact username
+- lock and password asserts skipped for users in rhel9cis_sudoers_exclude_nopasswd_list
+- check_mode false on read-only discovery tasks
+- audit summary reports not run in check mode
+- route flush handlers no longer write /etc/sysctl.conf
+- IPv6 route flush skipped when ipv6.disable=1
+- auditd rules reloaded whenever they are not immutable
+- auditd immutable rules change requests a reboot
+- 98_auditd_exception.rules excludes only the listed users
+- set -o pipefail on all shell tasks
+- bridge passes rhel9cis_default_zone, rhel9cis_dotperm_ansiblemanaged, rhel9cis_os_gpg_key_pubkey_name, rhel9cis_logfile_perms_exclude
+- 1.7.1: warning checks the same motd files and OS ID or NAME as the audit
+- 3.1.1: grubby runs when any boot entry lacks ipv6.disable=1
+- 5.2.6: NOPASSWD exclusion matches whole names, indented lines and escaped characters
+- 5.4.2.2: GID 0 account names matched exactly
+- 5.4.2.7: accounts set to nologin dropped from the interactive user list
+- 6.1.3.1: symlinked log files followed, /var/log/README kept at 0644
+- sysctl post tasks and initrd rebuild tagged patch
+- ipv4 route flush handler failures no longer ignored
+- 5.1.x crypto policy template registers renamed
+- molecule localhost and wsl run the audit
+- rhel9cis_playbook_user passed to the audit
+- community.crypto removed from requirements and meta
+- stig and disa galaxy tags removed
+- 7.2.4 - 7.2.6: unused pwck -r pipe removed
+- README collections list re-rendered without community.crypto
+- 5.1.x: rhel9cis_sshd_config_file passed to the audit
+- rhel9cis_sshd_config_file comment names sshd_config, not ssh_config
+- sshd config file touch idempotent
+
+## Based on CIS Benchmark v3.0.0
+## Initial
+
+- benchmark_version v3.0.0 - 352 controls
+- audit binary switched from goss to syver v0.13.0
+- prelim_goss_available renamed prelim_audit_bin_available
+- README audit section describes syver
+- 119 controls renumbered to the v3.0.0 IDs
+- 31 controls retired - nis, xinetd, sshd crypto policy, nftables, journald-only and journal-upload
+- 86 controls added
+- GDM lock controls merged into 1.8.3, 1.8.4 and 1.8.5
+- 1.8.1 GDM removal moved to 2.1.20
+- 1.5.x split into per-parameter sysctl and coredump controls
+- 3.3.x split into 3.3.1.x (IPv4) and 3.3.2.x (IPv6) per-parameter controls
+- section 4 firewalld only, 4.1.1 to 4.1.11
+- section 6 re-filed - 6.1 logging, 6.2 auditd, 6.3 AIDE
+- 6.2.3.x audit rules split per v3.0.0 control with their own keys
+- journald and rsyslog configured together
+- rhel9cis_syslog removed
+- nftables variables and tasks removed
+- NetworkManager install and variables removed
+- 3.2.1 to 3.2.4 moved to level 1
+- 4.1.5 manual, 6.2.3.36 automated
+- 5.3.x authselect features enabled on the active profile
+- PAM argument removal no longer corrupts the module field
+- rsyslog TLS forwarding added - rhel9cis_remote_log_tls
+- rhel9cis_aide_scan defaults to timer
+- aidecheck service and timer templates added
+- 99_auditd.rules created 0640
+- 6.1.2.3 $FileCreateMode placed before the rules
+- boot type facts set before the pre-remediation audit
+- new variables rhel9cis_cockpit_server, rhel9cis_cockpit_mask, rhel9cis_firewalld_target, rhel9cis_loopback_firewall_zone, rhel9cis_firewalld_log_denied, rhel9cis_logrotate_maxage, rhel9cis_aide_report_url_syslog_facility
+- rule toggles regenerated in v3.0.0 order
+- vars/is_container.yml rebuilt on v3.0.0 IDs
+- snmp_services unit corrected to snmpd.service
+- bridge template emits 10 remediation gate variables for the audit
+- company name MindPoint Group - A Quantum Sky Company
+- injected top-level facts replaced with ansible_facts lookups
+- README rendered from the canonical template
+- 1.1.1.11 fs_with_cves.sh combines both v3.0.0 audit scripts - all kernels, nested modules, loaded vs loadable, dependencies of mounted filesystems
+- NIST800-53R5 tags aligned to the v3.0.0 benchmark references and CIS WorkBench
+- NIST800-53R5 tags added to every control
+- CCI tags added from the v3.0.0 benchmark references
+- tmp.mount enabled and unmasked when rhel9cis_tmp_svc is true
+- unreachable Systemd restart tmp.mount handler removed
+- rhel9cis_tmp_svc defaults to auto - /tmp method discovered from tmp.mount
+- 1.4.2 EFI fstab check tolerates no /boot/efi entry
+- 1.4.1 and 1.4.2 disabled in containers
+- 5.4.2.5 root PATH falls back to a root login shell when sudo is refused
+- auditd handlers skipped in containers
+- molecule platform set by MOLECULE_DOCKER_PLATFORM
+- #468 1.5.9 skipped when /etc/systemd/coredump.conf is absent, matching 1.5.10
+- 5.4.2.6 root .bash_profile and .bashrc mode u-x,go-wx
+- 1.2.1.1 GPG key commands unquoted, key check now fails on a missing key
+- 1.3.1.6 tagged level2
+- pre and post audit runs fail on a run_audit.sh error
+- warn_control_id moved from blocks to the warning_facts imports
+- 1.4.2-1.4.4 vars moved onto the consuming tasks
+- 5.1.17 MaxAuthTries regexp matches its siblings
+- 5.2.6 NOPASSWD removal works with an empty exclude list
+- 5.2.10 timestamp_timeout discovery skips commented lines
+- unused registers removed - discovered_audit_rules_updated, discovered_sugroup, prelim_interactive_uids
+- stale v1/v2 control IDs in comments, auditd task name and molecule wsl toggles updated
+- molecule root password hash uses a fixed salt
+- molecule README updated for v3.0.0, split defaults and syver
+
 ## CIS Benchmark 2.0.0
 ## November 2026 - public issue fixes
 

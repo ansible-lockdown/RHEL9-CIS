@@ -7,6 +7,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - NIST800-53R5_AU-3
     - NIST800-53R5_AU-12
@@ -14,6 +15,7 @@
   ansible.builtin.package:
     name: chrony
     state: present
+  register: discovered_chrony_install
 
 - name: "2.3.2 | PATCH | Ensure chrony is configured"
   when:
@@ -22,6 +24,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_2.3.2
     - NIST800-53R5_AU-3
@@ -40,12 +43,35 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_2.3.3
-  ansible.builtin.lineinfile:
-    path: /etc/sysconfig/chronyd
-    regexp: '^OPTIONS="(?!.* -u chrony.*)(.*)"'
-    line: OPTIONS="\1 -u chrony"
-    create: true
-    backrefs: true
-    mode: 'go-wx'
+    - NIST800-53R5_AC-6
+  block:
+    - name: "2.3.3 | AUDIT | Ensure chrony is not run as the root user | Discover chronyd OPTIONS"
+      ansible.builtin.shell: |
+        set -o pipefail
+        [ ! -e /etc/sysconfig/chronyd ] || grep -E '^[[:space:]]*OPTIONS=' /etc/sysconfig/chronyd
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
+      changed_when: false
+      check_mode: false
+      failed_when: discovered_chronyd_options.rc not in [ 0, 1 ]
+      register: discovered_chronyd_options
+
+    - name: "2.3.3 | PATCH | Ensure chrony is not run as the root user | Set chronyd user in OPTIONS"
+      ansible.builtin.lineinfile:
+        path: /etc/sysconfig/chronyd
+        regexp: '^\s*OPTIONS='
+        line: 'OPTIONS="{{ chronyd_options_wanted }}"'
+        create: true
+        mode: 'go-wx'
+      notify: Restart chronyd
+      vars:
+        chronyd_options_wanted: >-
+          {{ ((discovered_chronyd_options.stdout_lines | last | default('')
+          | regex_replace('^\s*OPTIONS=\s*', '')
+          | regex_replace('^"([^"]*)".*$', '\1')
+          | regex_replace("^'([^']*)'.*$", '\1')
+          | regex_replace('(^|\s)-u\s*\S+', ' ')
+          | regex_replace('\s+', ' ') | trim) ~ ' -u ' ~ rhel9cis_chrony_user) | trim }}

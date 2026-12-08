@@ -8,7 +8,7 @@ driver:
 platforms:
   - name: rhel9-cis-qa
     image: rockylinux/rockylinux:9-ubi-init
-    platform: linux/arm64
+    platform: ${MOLECULE_DOCKER_PLATFORM:-linux/arm64}
     pre_build_image: true
     command: /usr/sbin/init
     privileged: true

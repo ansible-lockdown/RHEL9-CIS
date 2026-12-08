@@ -1,5 +1,4 @@
 ---
-# tasks file for RHEL9-CIS
 
 - name: "Check OS version and family"
   when: os_check
@@ -69,23 +68,22 @@
 - name: "Check password set for {{ rhel9cis_playbook_user }} | password state"  # noqa name[template]
   when:
     - rhel9cis_playbook_user != 'root'
-    - rhel9cis_rule_5_2_4
+    - rhel9cis_rule_5_2_6
     - ansible_facts['env']['SUDO_USER'] is defined
     - not system_is_ec2
   tags:
     - level2-server
     - level2-workstation
-    - rule_5.2.4
+    - rule_5.2.6
   no_log: true
   vars:
-    sudo_password_rule: rhel9cis_rule_5_2_4  # pragma: allowlist secret
+    sudo_password_rule: rhel9cis_rule_5_2_6  # pragma: allowlist secret
   block:
     - name: "Check password set for {{ rhel9cis_playbook_user }} | password state"  # noqa name[template]
       ansible.builtin.shell: |
           set -o pipefail
           awk -F: -v u='{{ rhel9cis_playbook_user }}' '$1 == u {print $2; f=1} END {if (!f) print "not found"}' /etc/shadow
       changed_when: false
-      failed_when: false
       check_mode: false
       args:
         executable: "{{ rhel9cis_shell_executable }}"
@@ -239,7 +237,7 @@
         state: directory
         owner: root
         group: root
-        mode: 'go-w'
+        mode: 'u=rwx,go=rx'
 
     - name: Create ansible facts file and levels applied if audit facts not present
       ansible.builtin.template:
@@ -247,7 +245,7 @@
         dest: "{{ ansible_facts_path }}/compliance_facts.fact"
         owner: root
         group: root
-        mode: 'u-x,go-wx'
+        mode: 'u-x,go=r'
 
 - name: Fetch audit files
   when:

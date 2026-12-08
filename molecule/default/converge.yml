@@ -23,6 +23,6 @@
     - name: Set root password so PAM rules don't lock us out
       ansible.builtin.user:
         name: root
-        password: "{{ 'changeme123!' | password_hash('sha512') }}"
+        password: "{{ 'changeme123!' | password_hash('sha512', 'moleculesalt') }}"
   roles:
     - role: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"

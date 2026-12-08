@@ -3,24 +3,21 @@
 - name: "5.4.2.1 | PATCH | Ensure root is the only UID 0 account"
   when:
     - rhel9cis_rule_5_4_2_1
-    - prelim_uid_zero_accounts_except_root.rc
+    - prelim_uid_zero_accounts_except_root.stdout_lines | length > 0
     - rhel9cis_disruption_high
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - accounts
     - users
-    - rule_5.4.2.1
-    - NIST800-53R5_CM-1
-    - NIST800-53R5_CM-2
     - NIST800-53R5_CM-6
-    - NIST800-53R5_CM-7
-    - NIST800-53R5_IA-5
-  ansible.builtin.command: passwd -l {{ item }}
-  changed_when: false
-  failed_when: false
-  check_mode: false
+    - rule_5.4.2.1
+  ansible.builtin.user:
+    name: "{{ item }}"
+    password_lock: true
+    create_home: false
   loop: "{{ prelim_uid_zero_accounts_except_root.stdout_lines }}"
 
 - name: "5.4.2.2 | PATCH | Ensure root is the only GID 0 account"
@@ -30,6 +27,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_5.4.2.2
     - user
@@ -51,28 +49,39 @@
       check_mode: false
       register: discovered_gid0_members
 
-    - name: "5.4.2.2 | PATCH | Ensure root is the only GID 0 account | Remove users not root from gid 0"
+    - name: "5.4.2.2 | PATCH | Ensure root is the only GID 0 account | Move users not root out of gid 0"
       when:
         - discovered_gid0_members is defined
         - discovered_gid0_members.stdout | length > 0
-      ansible.builtin.user:
-        name: "{{ item }}"
-        group: root
-        state: absent
-      loop: "{{ discovered_gid0_members.stdout_lines }}"
+      block:
+        - name: "5.4.2.2 | PATCH | Ensure root is the only GID 0 account | Create a group for each user"
+          ansible.builtin.group:
+            name: "{{ item }}"
+            state: present
+          loop: "{{ discovered_gid0_members.stdout_lines }}"
+          register: discovered_gid0_member_groups
 
-    - name: "5.4.2.2 | PATCH | Ensure root is the only GID 0 account | Drop removed users from the captured user lists"
-      when: discovered_gid0_members.stdout | length > 0
-      ansible.builtin.set_fact:
-        prelim_captured_passwd_data: "{{ prelim_captured_passwd_data | rejectattr('id', 'in', discovered_gid0_members.stdout_lines) | list }}"
-        prelim_interactive_users: "{{ prelim_interactive_users | rejectattr('username', 'in', discovered_gid0_members.stdout_lines) | list }}"
+        - name: "5.4.2.2 | PATCH | Ensure root is the only GID 0 account | Move each user to its own primary group"
+          when: not (ansible_check_mode and item.changed)
+          ansible.builtin.user:
+            name: "{{ item.item }}"
+            group: "{{ item.item }}"
+            create_home: false
+          loop: "{{ discovered_gid0_member_groups.results }}"
+          register: discovered_gid0_members_moved
+
+        - name: "5.4.2.2 | PATCH | Ensure root is the only GID 0 account | Refresh the captured passwd data"
+          when: discovered_gid0_members_moved.results | default([]) | selectattr('changed') | list | length > 0
+          ansible.builtin.include_tasks:
+            file: parse_etc_password.yml
 
 - name: "5.4.2.3 | AUDIT | Ensure group root is the only GID 0 group"
   when: rhel9cis_rule_5_4_2_3
   tags:
     - level1-server
     - level1-workstation
-    - patch
+    - automated
+    - audit
     - rule_5.4.2.3
     - user
     - system
@@ -116,9 +125,11 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - shadow_suite
     - rule_5.4.2.4
+    - NIST800-53R5_AC-6
   ansible.builtin.debug:
     msg: "This is set as an assert in tasks/main"
 
@@ -127,6 +138,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - paths
     - rule_5.4.2.5
@@ -139,7 +151,7 @@
     - name: "5.4.2.5 | AUDIT | Ensure root PATH Integrity | Get root paths"
       ansible.builtin.shell: |
         set -o pipefail
-        sudo -Hiu root env | grep '^PATH' | cut -d= -f2
+        { sudo -Hiu root env 2>/dev/null || env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash bash -lc env; } | grep '^PATH' | cut -d= -f2
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -150,7 +162,7 @@
       when: discovered_root_paths is defined
       ansible.builtin.shell: |
         set -o pipefail
-        sudo -Hiu root env | grep '^PATH' | cut -d= -f2 | tr ":" "\n"
+        { sudo -Hiu root env 2>/dev/null || env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash bash -lc env; } | grep '^PATH' | cut -d= -f2 | tr ":" "\n"
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -165,10 +177,11 @@
     - name: "5.4.2.5 | AUDIT | Ensure root PATH Integrity | Check for presence of non-dirs"
       ansible.builtin.stat:
         path: "{{ item }}"
-      loop: "{{ discovered_root_paths_split.stdout_lines }}"
+      loop: "{{ discovered_root_paths_split.stdout_lines | reject('in', ['', '.']) | list }}"
       register: discovered_root_paths_stat
 
     - name: "5.4.2.5 | AUDIT | Ensure root PATH Integrity | Create dirs for some paths that are not dirs"
+      when: not item.stat.exists
       ansible.builtin.file:
         path: "{{ item.item }}"
         state: directory
@@ -176,7 +189,6 @@
         group: root
         mode: 'go-w'
       loop: "{{ discovered_root_paths_stat.results }}"
-      when: not item.stat.exists
 
     - name: "5.4.2.5 | AUDIT | Ensure root PATH Integrity | Check for empty dirs"
       when: discovered_root_paths is defined
@@ -209,7 +221,7 @@
           ansible.builtin.stat:
             path: "{{ item }}"
           register: discovered_root_path_perms
-          loop: "{{ discovered_root_paths_split.stdout_lines }}"
+          loop: "{{ discovered_root_paths_split.stdout_lines | reject('in', ['', '.']) | list }}"
 
         - name: "5.4.2.5 | AUDIT | Ensure root PATH Integrity | Set permissions"
           when:
@@ -225,25 +237,47 @@
             mode: 'go-w'
             follow: false
           loop: "{{ discovered_root_path_perms.results }}"
-          loop_control:
-            label: "{{ item }}"
+
+    - name: "5.4.2.5 | AUDIT | Ensure root PATH Integrity | Warn on empty, trailing or current directory entries"
+      when: >-
+        discovered_root_path_empty_dir.stdout | length > 0 or
+        discovered_root_path_trailing_colon.stdout | length > 0 or
+        '.' in discovered_root_paths_split.stdout_lines
+      ansible.builtin.debug:
+        msg:
+          - "Warning!! root's PATH contains an empty (::), trailing (:) or current directory (.) entry - please correct it"
+          - "{{ root_paths }}"
+
+    - name: "5.4.2.5 | AUDIT | Ensure root PATH Integrity | Warn count"
+      when: >-
+        discovered_root_path_empty_dir.stdout | length > 0 or
+        discovered_root_path_trailing_colon.stdout | length > 0 or
+        '.' in discovered_root_paths_split.stdout_lines
+      ansible.builtin.import_tasks:
+        file: warning_facts.yml
+      vars:
+        warn_control_id: '5.4.2.5'
 
 - name: "5.4.2.6 | PATCH | Ensure root user umask is configured"
   when: rhel9cis_rule_5_4_2_6
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - shadow_suite
     - rule_5.4.2.6
     - NIST800-53R5_AC-3
     - NIST800-53R5_MP-2
   ansible.builtin.lineinfile:
-    path: /root/.bash_profile
-    regexp: \s*umask
+    path: "{{ item }}"
+    regexp: '^\s*umask\s+'
     line: "umask {{ rhel9cis_root_umask }}"
     create: true
     mode: 'u-x,go-wx'
+  loop:
+    - /root/.bash_profile
+    - /root/.bashrc
 
 - name: "5.4.2.7 | PATCH | Ensure system accounts do not have a valid login shell"
   when:
@@ -257,6 +291,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - shadow_suite
     - rule_5.4.2.7
@@ -269,8 +304,6 @@
     shell: /usr/sbin/nologin
     create_home: false
   loop: "{{ prelim_captured_passwd_data }}"
-  loop_control:
-    label: "{{ item.id }}"
   register: discovered_system_accounts_set_nologin
 
 - name: "5.4.2.7 | PATCH | Ensure system accounts do not have a valid login shell | Drop accounts set to nologin from the interactive user list"
@@ -281,6 +314,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - shadow_suite
     - rule_5.4.2.7
@@ -296,6 +330,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - shadow_suite
     - rule_5.4.2.8
@@ -308,5 +343,3 @@
     password_lock: true
     create_home: false
   loop: "{{ prelim_captured_passwd_data }}"
-  loop_control:
-    label: "{{ item.id }}"

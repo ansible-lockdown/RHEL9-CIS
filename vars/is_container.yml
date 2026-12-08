@@ -14,47 +14,49 @@ rhel9cis_selinux_disable: true
 
 ## Related individual rules
 
-# AIDE -- filesystem integrity daemon not appropriate for containers
+# Bootloader -- containers have no bootloader or /boot; grub/EFI files belong to the host
 rhel9cis_rule_1_4_1: false
 rhel9cis_rule_1_4_2: false
 
 # Kernel module -- usb-storage (container shares host kernel)
-rhel9cis_rule_1_1_1_8: false
+rhel9cis_rule_1_1_1_10: false
 
 # Mounts -- containers share host mounts; separate partitions not applicable
-# /tmp
 rhel9cis_rule_1_1_2_1_1: false
 rhel9cis_rule_1_1_2_1_2: false
 rhel9cis_rule_1_1_2_1_3: false
 rhel9cis_rule_1_1_2_1_4: false
-# /var
 rhel9cis_rule_1_1_2_2_1: false
-# /home
+rhel9cis_rule_1_1_2_2_2: false
+rhel9cis_rule_1_1_2_2_3: false
+rhel9cis_rule_1_1_2_2_4: false
 rhel9cis_rule_1_1_2_3_1: false
 rhel9cis_rule_1_1_2_3_2: false
 rhel9cis_rule_1_1_2_3_3: false
-# /dev/shm
 rhel9cis_rule_1_1_2_4_1: false
 rhel9cis_rule_1_1_2_4_2: false
 rhel9cis_rule_1_1_2_4_3: false
-# /var/tmp
 rhel9cis_rule_1_1_2_5_1: false
 rhel9cis_rule_1_1_2_5_2: false
 rhel9cis_rule_1_1_2_5_3: false
 rhel9cis_rule_1_1_2_5_4: false
-# /var/log
 rhel9cis_rule_1_1_2_6_1: false
 rhel9cis_rule_1_1_2_6_2: false
 rhel9cis_rule_1_1_2_6_3: false
-# /var/log/audit
+rhel9cis_rule_1_1_2_6_4: false
 rhel9cis_rule_1_1_2_7_1: false
 rhel9cis_rule_1_1_2_7_2: false
 rhel9cis_rule_1_1_2_7_3: false
 rhel9cis_rule_1_1_2_7_4: false
 
-# Bootloader / kernel args -- grubby fails in containers (no /boot, kernel args set on host)
-rhel9cis_rule_6_3_1_2: false  # audit=1 kernel arg via grubby
-rhel9cis_rule_6_3_1_3: false  # audit_backlog_limit via grubby
+# Kernel sysctl -- post.yml does not write /etc/sysctl.d in a container; kernel params belong to the host
+rhel9cis_rule_1_5_1: false
+rhel9cis_rule_1_5_2: false
+rhel9cis_rule_1_5_3: false
+rhel9cis_rule_1_5_4: false
+rhel9cis_rule_1_5_5: false
+rhel9cis_rule_1_5_6: false
+rhel9cis_rule_1_5_7: false
 
 # Crypto policy -- update-crypto-policies may not work in minimal containers
 rhel9cis_rule_1_6_1: false
@@ -72,6 +74,36 @@ rhel9cis_rule_2_3_3: false
 
 # Wireless -- no wireless adapters in containers
 rhel9cis_rule_3_1_2: false
+
+# Network sysctl -- post.yml does not write /etc/sysctl.d in a container; net params are namespaced
+rhel9cis_rule_3_3_1_1: false
+rhel9cis_rule_3_3_1_2: false
+rhel9cis_rule_3_3_1_3: false
+rhel9cis_rule_3_3_1_4: false
+rhel9cis_rule_3_3_1_5: false
+rhel9cis_rule_3_3_1_6: false
+rhel9cis_rule_3_3_1_7: false
+rhel9cis_rule_3_3_1_8: false
+rhel9cis_rule_3_3_1_9: false
+rhel9cis_rule_3_3_1_10: false
+rhel9cis_rule_3_3_1_11: false
+rhel9cis_rule_3_3_1_12: false
+rhel9cis_rule_3_3_1_13: false
+rhel9cis_rule_3_3_1_14: false
+rhel9cis_rule_3_3_1_15: false
+rhel9cis_rule_3_3_1_16: false
+rhel9cis_rule_3_3_1_17: false
+rhel9cis_rule_3_3_1_18: false
+rhel9cis_rule_3_3_1_19: false
+rhel9cis_rule_3_3_1_20: false
+rhel9cis_rule_3_3_2_1: false
+rhel9cis_rule_3_3_2_2: false
+rhel9cis_rule_3_3_2_3: false
+rhel9cis_rule_3_3_2_4: false
+rhel9cis_rule_3_3_2_5: false
+rhel9cis_rule_3_3_2_6: false
+rhel9cis_rule_3_3_2_7: false
+rhel9cis_rule_3_3_2_8: false
 
 # SSH -- openssh-server not installed in containers; sshd -t validate calls fail
 rhel9cis_rule_5_1_1: false
@@ -96,25 +128,38 @@ rhel9cis_rule_5_1_19: false
 rhel9cis_rule_5_1_20: false
 rhel9cis_rule_5_1_21: false
 rhel9cis_rule_5_1_22: false
-
-# Auditd -- daemon not functional in containers
-rhel9cis_rule_6_3_1_1: false
-rhel9cis_rule_6_3_1_4: false
+rhel9cis_rule_5_1_23: false
 
 # Logging -- journald/rsyslog service management unreliable in containers
+rhel9cis_rule_6_1_1_1: false
+rhel9cis_rule_6_1_1_2: false
+rhel9cis_rule_6_1_1_3: false
+rhel9cis_rule_6_1_1_4: false
+rhel9cis_rule_6_1_1_5: false
+rhel9cis_rule_6_1_2_1: false
+rhel9cis_rule_6_1_2_2: false
+rhel9cis_rule_6_1_2_3: false
+rhel9cis_rule_6_1_2_4: false
+rhel9cis_rule_6_1_2_5: false
+rhel9cis_rule_6_1_2_6: false
+rhel9cis_rule_6_1_2_7: false
+rhel9cis_rule_6_1_2_8: false
+rhel9cis_rule_6_1_2_9: false
+rhel9cis_rule_6_1_2_10: false
+rhel9cis_rule_6_1_2_11: false
+rhel9cis_rule_6_1_2_12: false
+rhel9cis_rule_6_1_2_13: false
+rhel9cis_rule_6_1_2_14: false
+
+# Auditd -- daemon not functional in containers; grubby fails (no /boot, kernel args set on host)
 rhel9cis_rule_6_2_1_1: false
 rhel9cis_rule_6_2_1_2: false
 rhel9cis_rule_6_2_1_3: false
 rhel9cis_rule_6_2_1_4: false
-rhel9cis_rule_6_2_2_1_1: false
-rhel9cis_rule_6_2_2_1_2: false
-rhel9cis_rule_6_2_2_1_3: false
-rhel9cis_rule_6_2_2_1_4: false
-rhel9cis_rule_6_2_3_1: false
-rhel9cis_rule_6_2_3_2: false
-rhel9cis_rule_6_2_3_3: false
-rhel9cis_rule_6_2_3_4: false
-rhel9cis_rule_6_2_3_5: false
-rhel9cis_rule_6_2_3_6: false
-rhel9cis_rule_6_2_3_7: false
-rhel9cis_rule_6_2_3_8: false
+rhel9cis_rule_6_2_3_36: false
+
+# AIDE -- filesystem integrity daemon not appropriate for containers
+rhel9cis_rule_6_3_1: false
+rhel9cis_rule_6_3_2: false
+rhel9cis_rule_6_3_3: false
+rhel9cis_rule_6_3_4: false

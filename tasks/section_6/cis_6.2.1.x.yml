@@ -1,122 +1,164 @@
 ---
 
-- name: "6.2.1.1 | PATCH | Ensure journald service is enabled and active"
+- name: "6.2.1.1 | PATCH | Ensure auditd packages are installed"
   when: rhel9cis_rule_6_2_1_1
   tags:
-    - level1-server
-    - level1-workstation
-    - audit
+    - level2-server
+    - level2-workstation
+    - automated
     - patch
-    - journald
+    - auditd
     - rule_6.2.1.1
-  ansible.builtin.systemd:
-    name: systemd-journald.service
-    masked: false
-    state: started
+    - NIST800-53R5_AU-2
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_AU-12
+    - NIST800-53R5_SI-5
+  block:
+    - name: "6.2.1.1 | PATCH | Ensure auditd packages are installed | Install auditd packages"
+      when: "'audit' not in ansible_facts['packages']"
+      ansible.builtin.package:
+        name: audit
+        state: present
 
-- name: "6.2.1.2 | PATCH | Ensure journald log file access is configured"
+    - name: "6.2.1.1 | PATCH | Ensure auditd packages are installed | Install auditd-lib packages"
+      when: "'audit-libs' not in ansible_facts['packages']"
+      ansible.builtin.package:
+        name: audit-libs
+        state: present
+
+- name: "6.2.1.2 | PATCH | Ensure auditing for processes that start prior to auditd is enabled"
   when: rhel9cis_rule_6_2_1_2
   tags:
-    - level1-server
-    - level1-workstation
-    - audit
+    - level2-server
+    - level2-workstation
+    - automated
     - patch
-    - journald
+    - auditd
+    - grub
+    - NIST800-53R5_AU-2
     - rule_6.2.1.2
   block:
-    - name: "6.2.1.2 | AUDIT | Ensure journald log file access is configured | Get journal file tmpfiles directives"
+    - name: "6.2.1.2 | PATCH | Ensure auditing for processes that start prior to auditd is enabled | Grubby existence of current value"
       ansible.builtin.shell: |
         set -o pipefail
-        systemd-tmpfiles --cat-config | grep -P -- '^\s*[^#\s]+\s+/var/log/journal/\S*\.journal\S*\s+'
+        grubby --info=ALL | grep args | sed -n 's/.*audit=\([[:alnum:]]\+\).*/\1/p'
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
-      failed_when: discovered_journald_tmpfiles_modes.rc not in [ 0, 1 ]
+      failed_when: false
       check_mode: false
-      register: discovered_journald_tmpfiles_modes
+      register: discovered_grubby_curr_value_audit_linux
 
-    - name: "6.2.1.2 | PATCH | Ensure journald log file access is configured | Set tmpfiles directive mode"
-      when: discovered_journald_tmpfiles_modes.stdout_lines | select('search', '\.journal\S*\s+0?([1357][0-7]{2}|[0-7][1235-7][0-7]|[0-7]{2}[1-7])\s') | list | length > 0
-      block:
-        - name: "6.2.1.2 | PATCH | Ensure journald log file access is configured | Create local tmpfiles override"
-          ansible.builtin.copy:
-            src: /usr/lib/tmpfiles.d/systemd.conf
-            dest: /etc/tmpfiles.d/systemd.conf
-            remote_src: true
-            force: false
-            owner: root
-            group: root
-            mode: 'u-x,go-wx'
+    - name: "6.2.1.2 | PATCH | Ensure auditing for processes that start prior to auditd is enabled | Grubby update, if needed"
+      when:
+        - discovered_grubby_curr_value_audit_linux.stdout == '' or
+          '0' in discovered_grubby_curr_value_audit_linux.stdout or
+          'off' in discovered_grubby_curr_value_audit_linux.stdout|lower
+      ansible.builtin.command: grubby --update-kernel=ALL --args="audit=1"
+      changed_when: true
 
-        - name: "6.2.1.2 | PATCH | Ensure journald log file access is configured | Restrict journal file mode in override"
-          ansible.builtin.replace:
-            path: /etc/tmpfiles.d/systemd.conf
-            regexp: '^(\s*[^#\s]+\s+/var/log/journal/\S*\.journal\S*\s+)0?([1357][0-7]{2}|[0-7][1235-7][0-7]|[0-7]{2}[1-7])(\s.*)$'
-            replace: '\g<1>0640\g<3>'
+    - name: "6.2.1.2 | AUDIT | Ensure auditing for processes that start prior to auditd is enabled | Check for /etc/default/grub"
+      ansible.builtin.stat:
+        path: /etc/default/grub
+      register: discovered_audit_default_grub
 
-    - name: "6.2.1.2 | PATCH | Ensure journald log file access is configured | Restrict existing journal files"
-      ansible.builtin.shell: |
-        set -o pipefail
-        find /var/log/journal /run/log/journal -type f -name '*.journal*' -perm /0137 -exec chmod u-x,g-wx,o-rwx {} + -print 2>/dev/null || true
-      args:
-        executable: "{{ rhel9cis_shell_executable }}"
-      changed_when: discovered_journald_file_mode_fix.stdout | length > 0
-      register: discovered_journald_file_mode_fix
+    - name: "6.2.1.2 | PATCH | Ensure auditing for processes that start prior to auditd is enabled | Set existing audit value in /etc/default/grub"
+      when: discovered_audit_default_grub.stat.exists
+      ansible.builtin.replace:
+        path: /etc/default/grub
+        regexp: '^(\s*GRUB_CMDLINE_LINUX="[^"]*\b)audit=[^\s"]*'
+        replace: '\g<1>audit=1'
 
-- name: "6.2.1.3 | PATCH | Ensure journald log file rotation is configured"
+    - name: "6.2.1.2 | PATCH | Ensure auditing for processes that start prior to auditd is enabled | Add audit=1 to /etc/default/grub"
+      when: discovered_audit_default_grub.stat.exists
+      ansible.builtin.replace:
+        path: /etc/default/grub
+        regexp: '^(\s*GRUB_CMDLINE_LINUX="(?![^"]*\baudit=)[^"]*?)\s*"'
+        replace: '\g<1> audit=1"'
+
+- name: "6.2.1.3 | PATCH | Ensure audit_backlog_limit is configured"
   when: rhel9cis_rule_6_2_1_3
   tags:
-    - level1-server
-    - level1-workstation
+    - level2-server
+    - level2-workstation
+    - automated
     - patch
-    - journald
+    - auditd
+    - grub
     - rule_6.2.1.3
-  notify: Restart journald
+    - NIST800-53R5_AU-2
+    - NIST800-53R5_AU-12
+    - NIST800-53R5_SI-5
   block:
-    - name: "6.2.1.3 | PATCH | Ensure journald log file rotation is configured | Add file"
-      ansible.builtin.template:
-        src: etc/systemd/journald.conf.d/rotation.conf.j2
-        dest: /etc/systemd/journald.conf.d/rotation.conf
-        owner: root
-        group: root
-        mode: 'g-wx,o-rwx'
+    - name: "6.2.1.3 | AUDIT | Ensure audit_backlog_limit is configured | Grubby existence of current value"
+      ansible.builtin.shell: |
+        set -o pipefail
+        grubby --info=ALL | grep args | grep -o -E "audit_backlog_limit=([[:digit:]])+" | grep -o -E "([[:digit:]])+"
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      register: discovered_grubby_curr_value_backlog_linux
 
-    - name: "6.2.1.3 | PATCH | Ensure journald log file rotation is configured | comment out current entries"
+    - name: "6.2.1.3 | PATCH | Ensure audit_backlog_limit is configured | Grubby update applied"
+      when: >
+        discovered_grubby_curr_value_backlog_linux.stdout_lines | length == 0 or
+        discovered_grubby_curr_value_backlog_linux.stdout_lines | map('int') | min < rhel9cis_audit_back_log_limit | int
+      ansible.builtin.command:
+        cmd: 'grubby --update-kernel=ALL --args="audit_backlog_limit={{ rhel9cis_audit_back_log_limit }}"'
+      changed_when: true
+
+    - name: "6.2.1.3 | AUDIT | Ensure audit_backlog_limit is configured | Check for /etc/default/grub"
+      ansible.builtin.stat:
+        path: /etc/default/grub
+      register: discovered_backlog_default_grub
+
+    - name: "6.2.1.3 | AUDIT | Ensure audit_backlog_limit is configured | Get value from /etc/default/grub"
+      when: discovered_backlog_default_grub.stat.exists
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -Po '^\s*GRUB_CMDLINE_LINUX="[^"]*\baudit_backlog_limit=\K\d+' /etc/default/grub | head -n 1
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      register: discovered_backlog_default_grub_value
+
+    - name: "6.2.1.3 | PATCH | Ensure audit_backlog_limit is configured | Update value in /etc/default/grub"
+      when:
+        - discovered_backlog_default_grub.stat.exists
+        - discovered_backlog_default_grub_value.stdout | length > 0
+        - discovered_backlog_default_grub_value.stdout | int < rhel9cis_audit_back_log_limit | int
       ansible.builtin.replace:
-        path: /etc/systemd/journald.conf
-        regexp: "{{ item }}"
-        replace: '#\1'
-      loop:
-        - '^(\s*SystemMaxUse\s*=.*)'
-        - '^(\s*SystemKeepFree\s*=.*)'
-        - '^(\s*RuntimeMaxUse\s*=)'
-        - '^(\s*RuntimeKeepFree\s*=.*)'
-        - '^(\s*MaxFileSec\s*=.*)'
+        path: /etc/default/grub
+        regexp: '^(\s*GRUB_CMDLINE_LINUX="[^"]*\b)audit_backlog_limit=\d+'
+        replace: '\g<1>audit_backlog_limit={{ rhel9cis_audit_back_log_limit }}'
 
-- name: "6.2.1.4 | PATCH | Ensure only one logging system is in use"
+    - name: "6.2.1.3 | PATCH | Ensure audit_backlog_limit is configured | Add value to /etc/default/grub"
+      when:
+        - discovered_backlog_default_grub.stat.exists
+        - discovered_backlog_default_grub_value.stdout | length == 0
+      ansible.builtin.replace:
+        path: /etc/default/grub
+        regexp: '^(\s*GRUB_CMDLINE_LINUX="(?![^"]*\baudit_backlog_limit=)[^"]*?)\s*"'
+        replace: '\g<1> audit_backlog_limit={{ rhel9cis_audit_back_log_limit }}"'
+
+- name: "6.2.1.4 | PATCH | Ensure auditd service is enabled and active"
   when: rhel9cis_rule_6_2_1_4
   tags:
-    - level1-server
-    - level1-workstation
+    - level2-server
+    - level2-workstation
+    - automated
     - patch
-    - journald
-    - syslog
+    - auditd
     - rule_6.2.1.4
-  block:
-    - name: "6.2.1.4 | PATCH | Ensure only one logging system is in use | when rsyslog"
-      when:
-        - rhel9cis_syslog == "rsyslog"
-        - "'rsyslog' in ansible_facts['packages']"
-      ansible.builtin.systemd:
-        name: rsyslog
-        state: started
-        enabled: true
-
-    - name: "6.2.1.4 | PATCH | Ensure only one logging system is in use | when journald"
-      when:
-        - rhel9cis_syslog == "journald"
-        - "'rsyslog' in ansible_facts['packages']"
-      ansible.builtin.systemd:
-        name: rsyslog
-        state: stopped
-        enabled: false
+    - NIST800-53R5_AU-2
+    - NIST800-53R5_AU-12
+    - NIST800-53R5_SI-5
+  ansible.builtin.systemd:
+    name: auditd
+    masked: false
+    state: started
+    enabled: true

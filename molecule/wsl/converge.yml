@@ -7,15 +7,22 @@
 
   vars:
       ansible_user: "{{ lookup('env', 'USER') }}"
+      setup_audit: true
+      run_audit: true
       system_is_container: true
       rhel9cis_selinux_disable: true
       role_name: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') | basename }}"
-      rhel9cis_rule_5_3_4: false
+      # rhel9cis_rule_5_3_4: false  # v1 ID - password for escalation is 5.2.6 in v3
+      rhel9cis_rule_5_2_6: false
       rhel9cis_rsyslog_ansiblemanaged: false
-      rhel9cis_rule_3_4_1_3: false
-      rhel9cis_rule_3_4_1_4: false
-      rhel9cis_rule_4_2_1_2: false
-      rhel9cis_rule_4_2_1_4: false
+      # rhel9cis_rule_3_4_1_3: false  # v1 ID - nftables with firewalld is 4.1.9 in v3
+      # rhel9cis_rule_3_4_1_4: false  # v1 ID - firewalld service is 4.1.3 in v3
+      # rhel9cis_rule_4_2_1_2: false  # v1 ID - rsyslog service is 6.1.2.2 in v3
+      # rhel9cis_rule_4_2_1_4: false  # v1 ID - rsyslog logging rules is 6.1.2.8 in v3
+      rhel9cis_rule_4_1_9: false
+      rhel9cis_rule_4_1_3: false
+      rhel9cis_rule_6_1_2_2: false
+      rhel9cis_rule_6_1_2_8: false
       rhel9cis_rule_5_1_1: false
 
   pre_tasks:

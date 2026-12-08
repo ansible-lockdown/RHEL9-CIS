@@ -21,11 +21,12 @@ rhel9cis_allowed_crypto_policies_modules:
   - 'AD-SUPPORT'
   - 'AD-SUPPORT-LEGACY'
   # The following are already included in 1.6.x controls
+  - 'PQ'
   - 'NO-SHA1'
   - 'NO-SSHCBC'
   - 'NO-SSHETM'
-  - 'NO-SSHWEAKCIPHER'
-  - 'NO-SSHWEAKMAC'
+  - 'NO-SSHWEAKCIPHERS'
+  - 'NO-SSHWEAKMACS'
   - 'NO-WEAKMAC'
 
 # Ability to change the default shell
@@ -45,10 +46,10 @@ efi_mount_opts_addition: ''
 
 gpg_key_package: "{{ ansible_facts['distribution'] | lower }}-gpg-keys"
 
-## Controls 6.3.3.x - Audit template
-# This variable is set to true by tasks 6.3.3.1 to 6.3.3.20. As a result, the
+## Controls 6.2.3.x - Audit template
+# This variable is set to true by tasks 6.2.3.1 to 6.2.3.35. As a result, the
 # audit settings are overwritten with the role's template. In order to exclude
-# specific rules, you must set the variable of form `rhel9cis_rule_6_3_3_x` above
+# specific rules, you must set the variable of form `rhel9cis_rule_6_2_3_x` above
 # to `false`.
 update_audit_template: false
 
@@ -136,11 +137,6 @@ nfs_pkgs:
 nfs_services:
   - nfs-server.service
 
-nis_pkgs:
-  - ypserv
-nis_services:
-  - ypserv.service
-
 print_pkgs:
   - cups
 print_services:
@@ -179,8 +175,3 @@ proxy_pkgs:
   - squid
 proxy_services:
   - squid.service
-
-xinetd_pkgs:
-  - xinetd
-xinetd_services:
-  - xinetd.service

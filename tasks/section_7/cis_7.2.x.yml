@@ -5,12 +5,11 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
     - rule_7.2.1
     - user_accounts
     - NIST800-53R5_IA-5
-  vars:
-    warn_control_id: '7.2.1'
   block:
     - name: "7.2.1 | AUDIT | Ensure accounts in /etc/passwd use shadowed passwords | Get users not using shadowed passwords"
       ansible.builtin.shell: |
@@ -19,7 +18,6 @@
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
-      failed_when: false
       check_mode: false
       register: discovered_nonshadowed_users
 
@@ -34,12 +32,15 @@
       when: discovered_nonshadowed_users.stdout | length > 0
       ansible.builtin.import_tasks:
         file: warning_facts.yml
+      vars:
+        warn_control_id: '7.2.1'
 
 - name: "7.2.2 | PATCH | Ensure /etc/shadow password fields are not empty"
   when: rhel9cis_rule_7_2_2
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_7.2.2
     - user
@@ -69,16 +70,11 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
+    - NIST800-53R5_AC-2
     - rule_7.2.3
     - groups
-    - NIST800-53R5_CM-1
-    - NIST800-53R5_CM-2
-    - NIST800-53R5_CM-6
-    - NIST800-53R5_CM-7
-    - NIST800-53R5_IA-5
-  vars:
-    warn_control_id: '7.2.3'
   block:
     - name: "7.2.3 | AUDIT | Ensure all groups in /etc/passwd exist in /etc/group | Check /etc/passwd entries"
       ansible.builtin.shell: |
@@ -87,7 +83,7 @@
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
-      failed_when: false
+      failed_when: discovered_passwd_gid_check.rc not in [ 0, 1, 2 ]
       check_mode: false
       register: discovered_passwd_gid_check
 
@@ -100,22 +96,19 @@
       when: discovered_passwd_gid_check.stdout | length > 0
       ansible.builtin.import_tasks:
         file: warning_facts.yml
+      vars:
+        warn_control_id: '7.2.3'
 
 - name: "7.2.4 | AUDIT | Ensure no duplicate UIDs exist"
   when: rhel9cis_rule_7_2_4
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
+    - NIST800-53R5_IA-2
     - rule_7.2.4
     - user
-    - NIST800-53R5_CM-1
-    - NIST800-53R5_CM-2
-    - NIST800-53R5_CM-6
-    - NIST800-53R5_CM-7
-    - NIST800-53R5_IA-5
-  vars:
-    warn_control_id: '7.2.4'
   block:
     - name: "7.2.4 | AUDIT | Ensure no duplicate UIDs exist | Check for duplicate UIDs"
       ansible.builtin.shell: |
@@ -124,7 +117,6 @@
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
-      failed_when: false
       check_mode: false
       register: discovered_user_uid_check
 
@@ -137,22 +129,19 @@
       when: discovered_user_uid_check.stdout | length > 0
       ansible.builtin.import_tasks:
         file: warning_facts.yml
+      vars:
+        warn_control_id: '7.2.4'
 
 - name: "7.2.5 | AUDIT | Ensure no duplicate GIDs exist"
   when: rhel9cis_rule_7_2_5
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
+    - NIST800-53R5_AC-2
     - rule_7.2.5
     - groups
-    - NIST800-53R5_CM-1
-    - NIST800-53R5_CM-2
-    - NIST800-53R5_CM-6
-    - NIST800-53R5_CM-7
-    - NIST800-53R5_IA-5
-  vars:
-    warn_control_id: '7.2.5'
   block:
     - name: "7.2.5 | AUDIT | Ensure no duplicate GIDs exist | Check for duplicate GIDs"
       ansible.builtin.shell: |
@@ -161,7 +150,6 @@
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
-      failed_when: false
       check_mode: false
       register: discovered_user_gid_check
 
@@ -174,22 +162,19 @@
       when: discovered_user_gid_check.stdout | length > 0
       ansible.builtin.import_tasks:
         file: warning_facts.yml
+      vars:
+        warn_control_id: '7.2.5'
 
 - name: "7.2.6 | AUDIT | Ensure no duplicate user names exist"
-  vars:
-    warn_control_id: '7.2.6'
   when: rhel9cis_rule_7_2_6
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
+    - NIST800-53R5_IA-2
     - rule_7.2.6
     - user
-    - NIST800-53R5_CM-1
-    - NIST800-53R5_CM-2
-    - NIST800-53R5_CM-6
-    - NIST800-53R5_CM-7
-    - NIST800-53R5_IA-5
   block:
     - name: "7.2.6 | AUDIT | Ensure no duplicate user names exist | Check for duplicate User Names"
       ansible.builtin.shell: |
@@ -198,7 +183,6 @@
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
-      failed_when: false
       check_mode: false
       register: discovered_username_check
 
@@ -211,22 +195,19 @@
       when: discovered_username_check.stdout | length > 0
       ansible.builtin.import_tasks:
         file: warning_facts.yml
+      vars:
+        warn_control_id: '7.2.6'
 
 - name: "7.2.7 | AUDIT | Ensure no duplicate group names exist"
   when: rhel9cis_rule_7_2_7
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
+    - NIST800-53R5_AC-2
     - rule_7.2.7
     - groups
-    - NIST800-53R5_CM-1
-    - NIST800-53R5_CM-2
-    - NIST800-53R5_CM-6
-    - NIST800-53R5_CM-7
-    - NIST800-53R5_IA-5
-  vars:
-    warn_control_id: '7.2.7'
   block:
     - name: "7.2.7 | AUDIT | Ensure no duplicate group names exist | Check for duplicate group names"
       ansible.builtin.shell: |
@@ -235,7 +216,6 @@
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
-      failed_when: false
       check_mode: false
       register: discovered_group_check
 
@@ -248,26 +228,29 @@
       when: discovered_group_check.stdout | length > 0
       ansible.builtin.import_tasks:
         file: warning_facts.yml
+      vars:
+        warn_control_id: '7.2.7'
 
 - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured"
   when: rhel9cis_rule_7_2_8
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - users
+    - NIST800-53R5_AC-3
     - rule_7.2.8
   block:
-    - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured | Create dir if absent"  # noqa risky-file-permissions
+    - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured | Create dir if absent and set owner and mode"
       when: item.id in prelim_interactive_users | map(attribute='username') | list
       ansible.builtin.file:
         path: "{{ item.dir }}"
         state: directory
         owner: "{{ item.id }}"
         group: "{{ item.gid }}"
+        mode: 'g-w,o-rwx'
       loop: "{{ prelim_captured_passwd_data | selectattr('uid', '>=', prelim_min_int_uid | int) | selectattr('uid', '<=', prelim_max_int_uid | int) | list }}"
-      loop_control:
-        label: "{{ item.id }}"
 
     - name: "7.2.8 | AUDIT | Ensure local interactive user home directories are configured | Find existing home directories"
       when: not system_is_container
@@ -277,7 +260,9 @@
       register: discovered_interactive_homes
 
     - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured | Set group ACL"
-      when: not system_is_container
+      when:
+        - not system_is_container
+        - not ansible_check_mode or 'acl' in ansible_facts['packages']
       ansible.posix.acl:
         path: "{{ item }}"
         default: true
@@ -287,7 +272,9 @@
       loop: "{{ discovered_interactive_homes.results | default([]) | selectattr('stat.isdir', 'defined') | selectattr('stat.isdir') | map(attribute='item') | list }}"
 
     - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured | Set other ACL"
-      when: not system_is_container
+      when:
+        - not system_is_container
+        - not ansible_check_mode or 'acl' in ansible_facts['packages']
       ansible.posix.acl:
         path: "{{ item }}"
         default: true
@@ -300,19 +287,15 @@
   when:
     - rhel9cis_rule_7_2_9
     - rhel9cis_disruption_high
+    - prelim_interactive_users_home.stdout_lines | length > 0
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
+    - NIST800-53R5_AC-3
     - rule_7.2.9
     - user
-    - NIST800-53R5_CM-1
-    - NIST800-53R5_CM-2
-    - NIST800-53R5_CM-6
-    - NIST800-53R5_CM-7
-    - NIST800-53R5_IA-5
-  vars:
-    warn_control_id: '7.2.9'
   block:
     - name: "7.2.9 | AUDIT | Ensure local interactive user dot files access is configured"
       ansible.builtin.shell: |
@@ -339,6 +322,8 @@
         - not rhel9cis_dotperm_ansiblemanaged
       ansible.builtin.import_tasks:
         file: warning_facts.yml
+      vars:
+        warn_control_id: '7.2.9'
 
     - name: "7.2.9 | AUDIT | Ensure local interactive user dot files access is configured"
       when:
@@ -387,7 +372,7 @@
 
         - name: "7.2.9 | AUDIT | Ensure local interactive user dot files access is configured | rename .forward or .rhosts files"
           when:
-            - item | basename in ['.forward','.rhosts']
+            - item | basename in ['.forward', '.rhost', '.rhosts']
             - item is not search ("CIS")
           ansible.builtin.command: "mv {{ item }} {{ item }}_CIS_TOBEREVIEWED"
           changed_when: true
