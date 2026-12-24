@@ -3,6 +3,31 @@
 ## CIS Benchmark 3.0.0
 ## December 2026 - QA fixes
 
+- 1.6.x: FIPS hosts keep FIPS as the base policy, CIS subpolicies added
+- 1.6.1: crypto policy reapplied when its policy files changed since it was set
+- 1.6.x: crypto policy applied whenever a subpolicy file changes
+- 1.6.x: crypto policy read on every tagged run
+- 1.6.x: applied CIS subpolicies kept on tag-filtered runs, dropped when their rule is disabled
+- 1.1.1.11: warning only when filesystem modules need review
+- 1.5.9, 1.5.10, 5.1.11, 5.1.12, 5.4.2.1, 6.2.4.5 - 6.2.4.7: discovery runs on every tagged run
+- 5.2.12: sugroup members set in /etc/gshadow
+- 5.2.12: gshadow write hidden from diff output
+- 5.1.5 - 5.1.7: subpolicy reapplied on FIPS hosts when missing from the policy
+- 1.6.x: crypto-policies packages installed on every tagged run
+- post: initrd rebuild check skipped on tag-filtered runs that change no sysctl setting
+- 3.1.2: wireless modules unloaded only with disruption_high, reboot flagged otherwise
+- 5.2.12: rhel9cis_sugroup_members allow-list
+- 5.3.2.1: new authselect profiles link nsswitch.conf to the base profile
+- 5.3.2.1: rhel9cis_authselect_relink_nsswitch relinks an existing profile
+- 5.4.1.1 - 5.4.1.3, 5.4.1.5: stricter login.defs and INACTIVE values kept
+- 5.4.2.2: uid 0 accounts and / or /root homes warned, not moved
+- 7.1.12: subuid and subgid ranges excluded, audit mount list used
+- handlers: services restarted or reloaded only when running, systemd_service module
+- audit output fetch and copy fixed, failures warned
+- pre and post audits skipped in check mode
+- compliance facts carry audit details only when an audit ran
+- README: SSSD group merging known issue
+- ci: aws-actions/configure-aws-credentials 6.3.3
 - ci: PR pipelines triggered by pull_request, not pull_request_target; fork and Dependabot PRs skipped
 - ci: first-interaction welcome job removed
 - ci: PR pipelines merged into lockdown_workflow.yml
@@ -10,6 +35,7 @@
 - ci: test instance destroyed unless debug is enabled
 - ci: aws-actions/configure-aws-credentials 6.3.2
 - ci: actions/checkout 7.0.1, aws-actions/configure-aws-credentials 6.3.1
+- ci: add-to-project action pinned to v2.0.1
 - README: pipeline badges read the published results
 - README rendered from the common template
 - dependabot updates raised against the benchmark line
@@ -48,6 +74,50 @@
 - Restart rsyslog handler skipped in check mode without rsyslog
 - initrd sysctl compare uses sha256sum
 - discovery tasks report command errors
+- 1.1.2.1.x: masked tmp.mount not taken as managing /tmp
+- 5.2.6: every NOPASSWD tag on a line converted, empty exclude list handled
+- 5.4.2.6: stricter root umask kept
+- 5.4.3.3: stricter login.defs UMASK kept
+- 6.1.3.1: log file owner and group set per file class
+- 6.1.3.1: service account logs limited to accounts without a login shell
+- 6.2.3.x: reboot flagged when the audit rules become immutable during the run
+- molecule: verify tasks added, audit results compared
+- pre-commit: ansible-lint v26.11.1
+- 1.1.2.1.1: tmp.mount unmasked when /tmp is not mounted
+- 1.2.1.3: rhel9cis_enable_repogpg can be set in inventory
+- 1.3.1.2: selinux=0 and enforcing=0 removed from boot entries and /etc/kernel/cmdline
+- 1.5.1 - 1.5.7: slash form of conflicting sysctl entries commented out
+- 1.5.7: rhel9cis_ptrace_scope added
+- 1.6.6: skipped when the crypto policy is not managed by the role
+- 1.6.1: FUTURE policy kept when rhel9cis_crypto_policy is DEFAULT
+- 1.8.1 - 1.8.3: other dconf profile databases kept, rhel9cis_dconf_db_name used throughout
+- 2.3.2: chronyd restarted when chrony.conf changes
+- 2.4.1.1: crond unmasked and started
+- 3.3.x: conflicting sysctl entries commented out, running values reloaded when different
+- 4.1.8: default zone drop kept
+- 5.1.8: existing allow lists kept when rhel9cis_sshd_allowusers is not set
+- 5.2.4, 5.2.5: other options on the same Defaults line kept
+- 5.2.6: excluded users kept in user lists and continued lines
+- 5.2.10: compliant and fractional timeouts kept
+- 5.3.3.1.1, 5.3.3.1.2: every active faillock.conf entry set
+- 5.3.3.1.3: root_unlock_time below 60 commented out
+- 5.3.3.2.1 - 5.3.3.2.3, 5.3.3.2.5: old pwquality values removed without disruption_high
+- 5.3.3.2.3: all complexity options removed in one run
+- 5.3.3.x: authselect profile edits skipped when the custom profile does not exist
+- 5.4.1.6: only accounts with a password expired
+- 5.4.2.3: GID 0 groups with root in the name reported
+- 5.4.3.2: TMOUT in other files commented out
+- 6.1.1.3, 6.1.1.4, 6.1.2.7: settings after a blank line commented out on the first run
+- 6.1.2.3: permissive modes tightened in place, stricter modes kept
+- 6.1.2.14: logrotate global settings edited, not the last stanza
+- 6.1.3.1: service account log groups checked
+- 6.2.1.2, 6.2.1.3: every boot entry checked, no leading space in GRUB_CMDLINE_LINUX
+- 6.2.3.36: reboot flagged when immutable rules are out of date
+- 6.2.4.1 - 6.2.4.4: default audit log path used when auditd.conf is absent
+- 7.1.11, 7.1.12: container image storage excluded
+- 7.1.12: only the missing owner or group set
+- 7.2.8: home modes set for users outside the UID range
+- audit_only runs without run_audit
 
 ## November 2026 - QA fixes
 

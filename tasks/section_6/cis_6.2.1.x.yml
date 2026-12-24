@@ -38,10 +38,10 @@
     - NIST800-53R5_AU-2
     - rule_6.2.1.2
   block:
-    - name: "6.2.1.2 | PATCH | Ensure auditing for processes that start prior to auditd is enabled | Grubby existence of current value"
+    - name: "6.2.1.2 | PATCH | Ensure auditing for processes that start prior to auditd is enabled | Count boot entries without audit=1"
       ansible.builtin.shell: |
         set -o pipefail
-        grubby --info=ALL | grep args | sed -n 's/.*audit=\([[:alnum:]]\+\).*/\1/p'
+        grubby --info=ALL | grep -E '^args=' | grep -vcE '[" ]audit=1([" ]|$)'
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -50,10 +50,7 @@
       register: discovered_grubby_curr_value_audit_linux
 
     - name: "6.2.1.2 | PATCH | Ensure auditing for processes that start prior to auditd is enabled | Grubby update, if needed"
-      when:
-        - discovered_grubby_curr_value_audit_linux.stdout == '' or
-          '0' in discovered_grubby_curr_value_audit_linux.stdout or
-          'off' in discovered_grubby_curr_value_audit_linux.stdout|lower
+      when: discovered_grubby_curr_value_audit_linux.stdout | default('0', true) | int > 0
       ansible.builtin.command: grubby --update-kernel=ALL --args="audit=1"
       changed_when: true
 
@@ -66,15 +63,15 @@
       when: discovered_audit_default_grub.stat.exists
       ansible.builtin.replace:
         path: /etc/default/grub
-        regexp: '^(\s*GRUB_CMDLINE_LINUX="[^"]*\b)audit=[^\s"]*'
-        replace: '\g<1>audit=1'
+        regexp: '^([ \t]*GRUB_CMDLINE_LINUX=")[ \t]*((?:[^"]*[ \t])?)audit=[^\s"]*'
+        replace: '\g<1>\g<2>audit=1'
 
     - name: "6.2.1.2 | PATCH | Ensure auditing for processes that start prior to auditd is enabled | Add audit=1 to /etc/default/grub"
       when: discovered_audit_default_grub.stat.exists
       ansible.builtin.replace:
         path: /etc/default/grub
-        regexp: '^(\s*GRUB_CMDLINE_LINUX="(?![^"]*\baudit=)[^"]*?)\s*"'
-        replace: '\g<1> audit=1"'
+        regexp: '^([ \t]*GRUB_CMDLINE_LINUX=")(?![^"]*\baudit=)[ \t]*'
+        replace: '\g<1>audit=1 '
 
 - name: "6.2.1.3 | PATCH | Ensure audit_backlog_limit is configured"
   when: rhel9cis_rule_6_2_1_3
@@ -90,10 +87,10 @@
     - NIST800-53R5_AU-12
     - NIST800-53R5_SI-5
   block:
-    - name: "6.2.1.3 | AUDIT | Ensure audit_backlog_limit is configured | Grubby existence of current value"
+    - name: "6.2.1.3 | AUDIT | Ensure audit_backlog_limit is configured | Count boot entries below the limit"
       ansible.builtin.shell: |
         set -o pipefail
-        grubby --info=ALL | grep args | grep -o -E "audit_backlog_limit=([[:digit:]])+" | grep -o -E "([[:digit:]])+"
+        grubby --info=ALL | awk -v l_min={{ rhel9cis_audit_back_log_limit }} '/^args=/ {v = 0; if (match($0, /.*audit_backlog_limit=[0-9]+/)) {v = substr($0, 1, RLENGTH); sub(/.*=/, "", v)} if (v + 0 < l_min) n++} END {print n + 0}'
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -102,9 +99,7 @@
       register: discovered_grubby_curr_value_backlog_linux
 
     - name: "6.2.1.3 | PATCH | Ensure audit_backlog_limit is configured | Grubby update applied"
-      when: >
-        discovered_grubby_curr_value_backlog_linux.stdout_lines | length == 0 or
-        discovered_grubby_curr_value_backlog_linux.stdout_lines | map('int') | min < rhel9cis_audit_back_log_limit | int
+      when: discovered_grubby_curr_value_backlog_linux.stdout | default('0', true) | int > 0
       ansible.builtin.command:
         cmd: 'grubby --update-kernel=ALL --args="audit_backlog_limit={{ rhel9cis_audit_back_log_limit }}"'
       changed_when: true
@@ -142,8 +137,8 @@
         - discovered_backlog_default_grub_value.stdout | length == 0
       ansible.builtin.replace:
         path: /etc/default/grub
-        regexp: '^(\s*GRUB_CMDLINE_LINUX="(?![^"]*\baudit_backlog_limit=)[^"]*?)\s*"'
-        replace: '\g<1> audit_backlog_limit={{ rhel9cis_audit_back_log_limit }}"'
+        regexp: '^([ \t]*GRUB_CMDLINE_LINUX=")(?![^"]*\baudit_backlog_limit=)[ \t]*'
+        replace: '\g<1>audit_backlog_limit={{ rhel9cis_audit_back_log_limit }} '
 
 - name: "6.2.1.4 | PATCH | Ensure auditd service is enabled and active"
   when: rhel9cis_rule_6_2_1_4

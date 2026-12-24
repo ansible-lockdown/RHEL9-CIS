@@ -34,9 +34,7 @@
         warn_control_id: "1.1.2.1.1"
 
     - name: "1.1.2.1.1 | PATCH | Ensure /tmp is tmpfs or a separate partition | Unmask tmp.mount"
-      when:
-        - discovered_tmp_mount.rc == 0
-        - not system_is_container
+      when: not system_is_container
       ansible.builtin.systemd:
         name: tmp.mount
         masked: false

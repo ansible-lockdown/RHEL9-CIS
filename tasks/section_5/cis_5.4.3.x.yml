@@ -29,19 +29,39 @@
     - shell
     - rule_5.4.3.2
     - NIST800-53R5_AC-12
-  ansible.builtin.blockinfile:
-    path: "{{ item.path }}"
-    state: "{{ item.state }}"
-    marker: "# {mark} - CIS benchmark - Ansible-lockdown"
-    create: true
-    mode: 'go-wx'
-    block: |
-      TMOUT={{ rhel9cis_shell_session_timeout }}
-      readonly TMOUT
-      export TMOUT
-  loop:
-    - { path: "{{ rhel9cis_shell_session_file }}", state: present }
-    - { path: /etc/profile, state: "{{ (rhel9cis_shell_session_file == '/etc/profile') | ternary('present', 'absent') }}" }
+  block:
+    - name: "5.4.3.2 | PATCH | Ensure default user shell timeout is configured | Set timeout"
+      ansible.builtin.blockinfile:
+        path: "{{ item.path }}"
+        state: "{{ item.state }}"
+        marker: "# {mark} - CIS benchmark - Ansible-lockdown"
+        create: true
+        mode: 'go-wx'
+        block: |
+          TMOUT={{ rhel9cis_shell_session_timeout }}
+          readonly TMOUT
+          export TMOUT
+      loop:
+        - { path: "{{ rhel9cis_shell_session_file }}", state: present }
+        - { path: /etc/profile, state: "{{ (rhel9cis_shell_session_file == '/etc/profile') | ternary('present', 'absent') }}" }
+
+    - name: "5.4.3.2 | AUDIT | Ensure default user shell timeout is configured | Find other files setting TMOUT"
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -Pls -- '^\h*(?:(?:export|readonly|typeset|declare)(?:\h+-\w+)*\h+)?TMOUT\b' /etc/*bashrc /etc/profile /etc/profile.d/*.sh /etc/profile.d/sh.local | grep -Fxv -- '{{ rhel9cis_shell_session_file }}'
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
+      changed_when: false
+      check_mode: false
+      failed_when: discovered_other_tmout_files.rc not in [ 0, 1, 2 ]
+      register: discovered_other_tmout_files
+
+    - name: "5.4.3.2 | PATCH | Ensure default user shell timeout is configured | Comment out TMOUT in other files"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^([ \t]*)((?:(?:export|readonly|typeset|declare)(?:[ \t]+-\w+)*[ \t]+)?TMOUT\b.*)$'
+        replace: '\1: # \2'
+      loop: "{{ discovered_other_tmout_files.stdout_lines }}"
 
 - name: "5.4.3.3 | PATCH | Ensure default user umask is configured in /etc/login.defs"
   when: rhel9cis_rule_5_4_3_3
@@ -53,10 +73,21 @@
     - umask
     - NIST800-53R5_CM-6
     - rule_5.4.3.3
-  ansible.builtin.lineinfile:
-    path: /etc/login.defs
-    regexp: '^\s*UMASK\s+'
-    line: "UMASK {{ rhel9cis_bash_umask }}"
+  block:
+    - name: "5.4.3.3 | AUDIT | Ensure default user umask is configured in /etc/login.defs | Get current value"
+      ansible.builtin.command: awk '$1 == "UMASK" {v = $2} END {print v}' /etc/login.defs
+      changed_when: false
+      check_mode: false
+      register: discovered_login_defs_umask
+
+    - name: "5.4.3.3 | PATCH | Ensure default user umask is configured in /etc/login.defs | Set value"
+      when: >-
+        discovered_login_defs_umask.stdout is not match('^0?[0-7][2367]7$') or
+        (rhel9cis_bash_umask not in ['027', '0027'] and discovered_login_defs_umask.stdout != rhel9cis_bash_umask)
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: '^\s*UMASK\s+'
+        line: "UMASK {{ rhel9cis_bash_umask }}"
 
 - name: "5.4.3.4 | PATCH | Ensure default user umask is configured"
   when: rhel9cis_rule_5_4_3_4

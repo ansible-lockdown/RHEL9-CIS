@@ -33,7 +33,7 @@
       when:
         - rhel9cis_allow_authselect_updates
         - rhel9cis_disruption_high
-        - not ansible_check_mode or rhel9cis_authselect_custom_profile_name in prelim_authselect_profile_list.stdout
+        - rhel9cis_authselect_custom_profile_ready
       ansible.builtin.replace:
         path: "/etc/authselect/custom/{{ rhel9cis_authselect_custom_profile_name }}/{{ item }}-auth"
         regexp: ^(\s*password\s+(?:requisite|required|sufficient)\s+pam_pwhistory\.so\b.*?)\s+remember\s*=\s*\S+(.*)$
@@ -86,7 +86,7 @@
     - name: "5.3.3.3.3 | PATCH | Ensure pam_pwhistory includes use_authtok | pam files AuthSelect"
       when:
         - rhel9cis_allow_authselect_updates
-        - not ansible_check_mode or rhel9cis_authselect_custom_profile_name in prelim_authselect_profile_list.stdout
+        - rhel9cis_authselect_custom_profile_ready
       ansible.builtin.replace:
         path: "/etc/authselect/custom/{{ rhel9cis_authselect_custom_profile_name }}/{{ item }}-auth"
         regexp: ^(\s*password\s+(?:requisite|required|sufficient)\s+pam_pwhistory\.so\b)(?!.*\buse_authtok\b)(.*)$

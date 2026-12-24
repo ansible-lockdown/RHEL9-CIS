@@ -15,7 +15,12 @@
     - name: "6.1.3.1 | AUDIT | Ensure access to all logfiles has been configured | Find log files not at the strictest baseline"
       ansible.builtin.shell: |
         set -o pipefail
-        find -L /var/log -type f \( -perm /0137 -o ! -user root -o ! -group root \) -exec stat -Lc '%n|%U|%G' {} + 2>/dev/null || true
+        { find -L /var/log -type f \( -perm /0137 -o ! -user root -o ! -group root \) -exec stat -Lc '%n|%U|%G' {} + 2>/dev/null || true; } | while IFS='|' read -r l_file l_user l_group; do
+          l_shell="$(getent passwd "$l_user" | cut -d: -f7)"
+          if [ -n "$l_shell" ] && ! grep -Fxq -- "$l_shell" /etc/shells; then l_class=service; else l_class=system; fi
+          if [ "$l_class" = service ] && ! printf 'root\0adm\0%s\0' "$(id -Gnz -- "$l_user" | tr '\0' '\n')" | tr '\0' '\n' | grep -Fxq -- "$l_group"; then l_fix="$(id -gn -- "$l_user")"; else l_fix=''; fi
+          echo "$l_file|$l_user|$l_group|$l_class|$l_fix"
+        done
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -31,6 +36,8 @@
       when: item.split('|')[0] is match('/var/log/((u|b|w)tmp|lastlog)')
       ansible.builtin.file:
         path: "{{ item.split('|')[0] }}"
+        owner: root
+        group: "{{ (item.split('|')[2] in ['root', 'utmp']) | ternary(omit, 'utmp') }}"
         mode: 'ug-x,o-wx'
       failed_when: discovered_logfile_tmp_list.state not in ['file', 'link', 'absent']
       register: discovered_logfile_tmp_list
@@ -40,6 +47,8 @@
       when: item.split('|')[0] is search('\.journal~?$')
       ansible.builtin.file:
         path: "{{ item.split('|')[0] }}"
+        owner: root
+        group: "{{ (item.split('|')[2] in ['root', 'systemd-journal']) | ternary(omit, 'systemd-journal') }}"
         mode: 'u-x,g-wx,o-rwx'
       failed_when: discovered_logfile_journal_list.state not in ['file', 'link', 'absent']
       register: discovered_logfile_journal_list
@@ -52,6 +61,8 @@
         - item.split('|')[0] is match('/var/log/(dnf\.|dnf5\.log|hawkey\.log|yum\.log|cloud-init\.log|localmessages|waagent\.log|README$)')
       ansible.builtin.file:
         path: "{{ item.split('|')[0] }}"
+        owner: root
+        group: "{{ (item.split('|')[2] == 'root' or (item.split('|')[2] == 'adm' and item.split('|')[0] is not match('/var/log/README$'))) | ternary(omit, 'root') }}"
         mode: 'u-x,go-wx'
       failed_when: discovered_logfile_pkg_list.state not in ['file', 'link', 'absent']
       register: discovered_logfile_pkg_list
@@ -63,8 +74,10 @@
         - item.split('|')[0] is not search('\.journal~?$')
         - item.split('|')[0] is not match('/var/log/(dnf\.|dnf5\.log|hawkey\.log|yum\.log|cloud-init\.log|localmessages|waagent\.log|README$)')
         - item.split('|')[1] not in ['root', 'syslog']
+        - item.split('|')[3] == 'service'
       ansible.builtin.file:
         path: "{{ item.split('|')[0] }}"
+        group: "{{ item.split('|')[4] | default(omit, true) }}"
         mode: 'u-x,g-wx,o-rwx'
       failed_when: discovered_logfile_svc_list.state not in ['file', 'link', 'absent']
       register: discovered_logfile_svc_list
@@ -75,9 +88,10 @@
         - item.split('|')[0] is not match('/var/log/((u|b|w)tmp|lastlog)')
         - item.split('|')[0] is not search('\.journal~?$')
         - item.split('|')[0] is not match('/var/log/(dnf\.|dnf5\.log|hawkey\.log|yum\.log|cloud-init\.log|localmessages|waagent\.log|README$)')
-        - item.split('|')[1] in ['root', 'syslog']
+        - item.split('|')[1] in ['root', 'syslog'] or item.split('|')[3] == 'system'
       ansible.builtin.file:
         path: "{{ item.split('|')[0] }}"
+        owner: "{{ (item.split('|')[1] == 'syslog') | ternary(omit, 'root') }}"
         group: "{{ (item.split('|')[2] in ['root', 'adm']) | ternary(omit, 'root') }}"
         mode: 'u-x,g-wx,o-rwx'
       failed_when: discovered_logfile_general_list.state not in ['file', 'link', 'absent']

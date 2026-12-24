@@ -35,6 +35,7 @@
     owner: root
     group: root
     mode: 'go-wx'
+  notify: Restart chronyd
 
 - name: "2.3.3 | PATCH | Ensure chrony is not run as the root user"
   when:

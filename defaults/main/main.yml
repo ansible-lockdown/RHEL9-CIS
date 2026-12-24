@@ -552,7 +552,9 @@ rhel9cis_rhel_default_repo: true
 # When 'rhel9cis_enable_repogpg' is set to 'true'(in conjunction with 'rhel9cis_rhel_default_repo':'false'), conditions are met for
 # enabling the GPG signatures-check for all the individual YUM repositories. If GPG signatures-check is enabled on repositories which do not
 # support it(like RedHat), installation of packages will fail.
-rhel9cis_enable_repogpg: true
+# The OS default comes from rhel9cis_os_enable_repogpg in vars/<distribution>.yml (false for AlmaLinux, OracleLinux
+# and RedHat, true when unset); set rhel9cis_enable_repogpg in inventory to override it per host.
+rhel9cis_enable_repogpg: "{{ rhel9cis_os_enable_repogpg | default(true) }}"
 
 ## Control 1.3.1.3|4|5 - SELinux policy settings
 # This selects type of policy; targeted or mls( multilevel )
@@ -604,6 +606,10 @@ rhel9cis_bootloader_password_hash: 'grub.pbkdf2.sha512.changethispassword'  # pr
 
 ####################################################
 
+## Control 1.5.7 - Ensure kernel.yama.ptrace_scope is configured
+# Value written to /etc/sysctl.d/60-kernel_sysctl.conf, CIS accepts 1, 2 or 3 (3 cannot be lowered without a reboot)
+rhel9cis_ptrace_scope: 1
+
 ## Controls 1.6.x and Controls 5.1.x
 # This variable governs if current Ansible role should manage system-wide crypto policy.
 rhel9cis_crypto_policy_ansiblemanaged: true
@@ -613,6 +619,8 @@ rhel9cis_crypto_policy_ansiblemanaged: true
 #  -'DEFAULT': reasonable default policy for today's standards (balances usability and security)
 #  -'FUTURE': conservative security level that is believed to withstand any near-term future attacks
 #  -'FIPS': A level that conforms to the FIPS140-2 requirements
+# A host booted in FIPS mode always uses FIPS as the base policy, whatever this is set to
+# A host already on FUTURE is left on FUTURE when this is DEFAULT
 rhel9cis_crypto_policy: 'DEFAULT'
 ## Control 1.6
 # This variable contains the value of the crypto policy module(combinations of policies and
@@ -826,7 +834,9 @@ rhel9cis_sshd_config_file: /etc/ssh/sshd_config
 # access for users whose user name matches one of the patterns. This is done
 # by setting the value of `AllowUsers` option in `/etc/ssh/sshd_config` file.
 # If an USER@HOST format will be used, the specified user will be allowed only on that particular host.
-rhel9cis_sshd_allowusers: "{% if ansible_facts['user_id'] != 'root' %}{{ ansible_facts['user_id'] }}{% elif ansible_facts['env']['SUDO_USER'] is defined %}{{ ansible_facts['env']['SUDO_USER'] }}{% endif %}"
+# The default is the user running the playbook. It is only written when sshd has no AllowUsers or AllowGroups list yet,
+# set another value to replace an existing AllowUsers list.
+rhel9cis_sshd_allowusers: "{{ rhel9cis_sshd_connecting_user }}"
 
 # (String) This variable, if specified, configures a list of GROUP name patterns, separated by spaces, to allow SSH access
 # for users whose primary group or supplementary group list matches one of the patterns. This is done
@@ -915,6 +925,10 @@ rhel9cis_sudoers_exclude_nopasswd_list:
 # This variable determines the name of the group of users that are allowed to use the su command.
 # CIS requires that such a group be CREATED(named according to site policy) and be kept EMPTY.
 rhel9cis_sugroup: sugroup
+# Accounts that must keep su access (e.g. a password reconciliation account) are listed here and become
+# the only members of rhel9cis_sugroup. Any member set here is an exception to the benchmark and needs a
+# documented site reason. Default empty, as CIS requires.
+rhel9cis_sugroup_members: []
 
 ## 5.3.x PAM and Authselect
 # Do not use authselect if:
@@ -943,7 +957,13 @@ rhel9cis_authselect_custom_profile_create: true
 rhel9cis_authselect_custom_profile_name: cis_example_profile
 # Name of the existing authselect profile to copy - options can be found with
 # ```authselect list``` on the host to be configured
-rhel9cis_authselect_default_profile_to_copy: "sssd --symlink-meta"
+rhel9cis_authselect_default_profile_to_copy: "sssd --symlink-meta --symlink-nsswitch"
+# A custom profile created before --symlink-nsswitch was the default holds its own copy of nsswitch.conf,
+# so vendor fixes to the base profile never reach it (e.g. sssd group merging, removed in authselect 1.5.3).
+# true replaces that copy with a link to the nsswitch.conf of the profile named first in
+# rhel9cis_authselect_default_profile_to_copy (sssd), and applies the profile. Set that variable to the profile
+# the custom profile was created from before enabling this. Any local edits in the custom profile's nsswitch.conf are lost.
+rhel9cis_authselect_relink_nsswitch: false
 
 ## Controls
 # - 5.3.2.2 - Ensure pam_faillock module is enabled
@@ -1392,7 +1412,8 @@ rhel9cis_auditd_extra_conf:
 # Section 7 Vars
 
 # 7.1.12 Ensure no files or directories without an owner and a group exist
-rhel9cis_exclude_unowned_search_path: \( ! -path "/run/user/*" -a ! -path "/proc/*" -a ! -path "*/containerd/*" -a ! -path "*/kubelet/pods/*" -a ! -path "*/kubelet/plugins/*" -a ! -path "/sys/fs/cgroup/memory/*" -a ! -path "/var/*/private/*" \)
+# find expression of paths left alone, a bare "\( ! -path ... \)" list is also accepted
+rhel9cis_exclude_unowned_search_path: \( -path "*/containers/storage/*" -o -path "*/containerd/*" -o -path "*/kubelet/*" -o -path "*/docker/*" -o -path "/sys/*" -o -path "/snap/*" -o -path "/boot/efi/*" -o -path "/var/*/private/*" \) -prune -o
 
 # Control 7.1.12
 # The value of this variable specifies the owner that will be set for unowned files and directories.

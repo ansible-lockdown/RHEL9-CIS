@@ -293,6 +293,7 @@ molecule test -s default
 ## Known Issues
 
 - AlmaLinux BaseOS, EPEL and many cloud provider repositories do not support gpgcheck (rule_1.2.1.2) or repo_gpgcheck (rule_1.2.1.3). This will cause issues during the playbook unless a workaround is found.
+- SSSD group merging slows the unowned file check (7.1.12) in the role and the audit. authselect 1.2.6-3 (seen on RHEL 9.7 and 9.8) puts `[SUCCESS=merge]` on the sssd profile's `group:` line in nsswitch.conf, so every unresolved group waits on SSSD; files owned by rootless container ids added many such lookups, and 7.1.12 now skips the /etc/subuid and /etc/subgid ranges. authselect 1.2.7 (RHEL 9.9) makes merging opt-in (feature `with-group-merging`), but a custom profile created by an earlier run of this role holds its own copy of nsswitch.conf and keeps the merge. New profiles now link nsswitch.conf to the base profile (`--symlink-nsswitch`). For an existing profile set `rhel9cis_authselect_relink_nsswitch: true` once, after the authselect update (any local edits to that profile's nsswitch.conf are lost). Check with `grep ^group /etc/nsswitch.conf`.
 
 ---
 

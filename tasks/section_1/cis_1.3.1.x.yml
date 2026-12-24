@@ -29,15 +29,38 @@
     - rule_1.3.1.2
     - NIST800-53R5_AC-3
     - NIST800-53R5_MP-2
-  ansible.builtin.replace:
-    path: /etc/default/grub
-    regexp: '{{ item }}'
-    replace: ''
-  loop:
-    - selinux=0
-    - enforcing=0
-  failed_when: false
-  notify: Grub2cfg
+  block:
+    - name: "1.3.1.2 | AUDIT | Ensure SELinux is not disabled in bootloader configuration | Check for boot argument files"
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/default/grub
+        - /etc/kernel/cmdline
+      register: discovered_selinux_boot_files
+
+    - name: "1.3.1.2 | PATCH | Ensure SELinux is not disabled in bootloader configuration | Remove from boot argument files"
+      when: item.stat.exists
+      ansible.builtin.replace:
+        path: "{{ item.item }}"
+        regexp: '[ \t]*\b(?:selinux|enforcing)=0\b'
+        replace: ''
+      loop: "{{ discovered_selinux_boot_files.results }}"
+      notify: Grub2cfg
+
+    - name: "1.3.1.2 | AUDIT | Ensure SELinux is not disabled in bootloader configuration | Get boot entry arguments"
+      when: not system_is_container
+      ansible.builtin.command: grubby --info=ALL
+      changed_when: false
+      check_mode: false
+      register: discovered_grubby_selinux_args
+
+    - name: "1.3.1.2 | PATCH | Ensure SELinux is not disabled in bootloader configuration | Remove from boot entries"
+      when:
+        - not system_is_container
+        - discovered_grubby_selinux_args.stdout is search('\\b(?:selinux|enforcing)=0\\b')
+      ansible.builtin.command: grubby --update-kernel=ALL --remove-args="selinux=0 enforcing=0"
+      changed_when: true
+      notify: Set reboot required
 
 - name: "1.3.1.3 | PATCH | Ensure SELinux policy is configured"
   when:

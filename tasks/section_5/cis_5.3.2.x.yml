@@ -19,9 +19,30 @@
         - rhel9cis_authselect_custom_profile_create
         - rhel9cis_authselect_custom_profile_name not in prelim_authselect_profile_list.stdout
       ansible.builtin.command: "/usr/bin/authselect create-profile {{ rhel9cis_authselect_custom_profile_name }} -b {{ rhel9cis_authselect_default_profile_to_copy }}"
-      changed_when: false
+      changed_when: true
       args:
         creates: "/etc/authselect/custom/{{ rhel9cis_authselect_custom_profile_name }}"
+      register: discovered_authselect_profile_create
+
+    - name: "5.3.2.1 | AUDIT | Ensure PAM is managed by an active authselect profile | Check the base profile nsswitch.conf"
+      when:
+        - rhel9cis_authselect_relink_nsswitch
+        - rhel9cis_authselect_custom_profile_name in prelim_authselect_profile_list.stdout
+      ansible.builtin.stat:
+        path: "/usr/share/authselect/default/{{ rhel9cis_authselect_default_profile_to_copy.split()[0] }}/nsswitch.conf"
+      register: discovered_authselect_base_nsswitch
+
+    - name: "5.3.2.1 | PATCH | Ensure PAM is managed by an active authselect profile | Link nsswitch.conf to the base profile"
+      when:
+        - rhel9cis_authselect_relink_nsswitch
+        - rhel9cis_authselect_custom_profile_name in prelim_authselect_profile_list.stdout
+        - discovered_authselect_base_nsswitch.stat.exists
+      ansible.builtin.file:
+        src: "/usr/share/authselect/default/{{ rhel9cis_authselect_default_profile_to_copy.split()[0] }}/nsswitch.conf"
+        dest: "/etc/authselect/custom/{{ rhel9cis_authselect_custom_profile_name }}/nsswitch.conf"
+        state: link
+        force: true
+      notify: Authselect update
 
     - name: "5.3.2.1 | AUDIT | Ensure PAM is managed by an active authselect profile | get profile features"
       when: not ansible_check_mode or rhel9cis_authselect_custom_profile_name in prelim_authselect_profile_list.stdout

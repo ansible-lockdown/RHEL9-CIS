@@ -10,9 +10,7 @@
     - rhel9cis_sysctl_update
     - not system_is_container
     - "'procps-ng' in ansible_facts['packages']"
-  tags:
-    - patch
-    - sysctl
+  tags: always
   ansible.builtin.template:
     src: "etc/sysctl.d/{{ item }}.j2"
     dest: "/etc/sysctl.d/{{ item }}"
@@ -29,16 +27,70 @@
     - 60-netipv4_sysctl.conf
     - 60-netipv6_sysctl.conf
 
+- name: POST | Resolve network sysctl conflicts
+  when:
+    - rhel9cis_sysctl_update
+    - not system_is_container
+    - "'procps-ng' in ansible_facts['packages']"
+  tags: always
+  block:
+    - name: POST | Resolve network sysctl conflicts | Find other files with a different value
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -hsE '^net[.]' /etc/sysctl.d/60-disable_ipv6.conf /etc/sysctl.d/60-netipv4_sysctl.conf /etc/sysctl.d/60-netipv6_sysctl.conf | tr -d ' ' | while IFS='=' read -r l_key l_value; do
+          l_pat="${l_key//./[./]}"
+          for l_file in /etc/sysctl.conf /etc/sysctl.d/*.conf; do
+            [ -f "$l_file" ] && [ ! -L "$l_file" ] || continue
+            case "$l_file" in */60-disable_ipv6.conf|*/60-netipv4_sysctl.conf|*/60-netipv6_sysctl.conf) continue ;; esac
+            if grep -E "^[[:space:]]*-?$l_pat[[:space:]]*=" "$l_file" | grep -qvE "=[[:space:]]*$l_value[[:space:]]*$"; then echo "$l_file|$l_pat|$l_value"; fi
+          done
+        done
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
+      changed_when: false
+      check_mode: false
+      failed_when: false
+      register: discovered_net_sysctl_conflicts
+
+    - name: POST | Resolve network sysctl conflicts | Comment out conflicting entries
+      ansible.builtin.replace:
+        path: "{{ item.split('|')[0] }}"
+        regexp: '^([ \t]*-?{{ item.split("|")[1] }}[ \t]*=[ \t]*(?![ \t]|{{ item.split("|")[2] }}[ \t]*$).*)$'
+        replace: '# \1'
+      loop: "{{ discovered_net_sysctl_conflicts.stdout_lines }}"
+      notify:
+        - Reload sysctl
+        - Sysctl flush ipv4 route table
+        - Sysctl flush ipv6 route table
+
+    - name: POST | Resolve network sysctl conflicts | Reload when a running value differs
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -hsE '^net[.]' /etc/sysctl.d/60-disable_ipv6.conf /etc/sysctl.d/60-netipv4_sysctl.conf /etc/sysctl.d/60-netipv6_sysctl.conf | tr -d ' ' | while IFS='=' read -r l_key l_value; do
+          l_run="$(sysctl -n "$l_key" 2>/dev/null)" || continue
+          [ "$l_run" = "$l_value" ] || echo "$l_key"
+        done
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
+      changed_when: discovered_net_sysctl_drift.stdout | length > 0
+      check_mode: false
+      failed_when: false
+      register: discovered_net_sysctl_drift
+      notify:
+        - Reload sysctl
+        - Sysctl flush ipv4 route table
+        - Sysctl flush ipv6 route table
+
 - name: Flush handlers
+  tags: always
   ansible.builtin.meta: flush_handlers
 
 - name: POST | Rebuild initrd when its sysctl settings differ from the system
   when:
     - rhel9cis_disruption_high
     - not system_is_container
-  tags:
-    - patch
-    - sysctl
+    - rhel9cis_sysctl_update or ansible_run_tags | intersect(['all', 'patch', 'sysctl', 'post_tasks']) | length > 0
+  tags: always
   block:
     - name: POST | Rebuild initrd when its sysctl settings differ from the system | Compare sysctl files
       ansible.builtin.shell: |

@@ -220,7 +220,7 @@
       register: discovered_firewalld_default_zone
 
     - name: "4.1.8 | PATCH | Ensure firewalld default zone is set to drop | Allow ssh in new default zone"
-      when: discovered_firewalld_default_zone.stdout != rhel9cis_default_zone
+      when: discovered_firewalld_default_zone.stdout not in [ 'drop', rhel9cis_default_zone ]
       ansible.posix.firewalld:
         zone: "{{ rhel9cis_default_zone }}"
         service: ssh
@@ -230,12 +230,14 @@
         state: enabled
 
     - name: "4.1.8 | PATCH | Ensure firewalld default zone is set to drop | Set default zone"
-      when: discovered_firewalld_default_zone.stdout != rhel9cis_default_zone
+      when: discovered_firewalld_default_zone.stdout not in [ 'drop', rhel9cis_default_zone ]
       ansible.builtin.command: firewall-cmd --set-default-zone={{ rhel9cis_default_zone }}
       changed_when: true
 
     - name: "4.1.8 | AUDIT | Ensure firewalld default zone is set to drop | Warn if not drop"
-      when: rhel9cis_default_zone != 'drop'
+      when:
+        - rhel9cis_default_zone != 'drop'
+        - discovered_firewalld_default_zone.stdout != 'drop'
       block:
         - name: "4.1.8 | AUDIT | Ensure firewalld default zone is set to drop | Warn if not drop | Message"
           ansible.builtin.debug:

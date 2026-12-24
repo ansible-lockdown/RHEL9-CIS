@@ -24,6 +24,17 @@
   check_mode: false
   register: discovered_privileged_commands
 
+- name: "POST | AUDITD | Discover if auditd is immutable"
+  ansible.builtin.shell: |
+    set -o pipefail
+    auditctl -s 2>/dev/null | grep -c '^enabled 2$'
+  args:
+    executable: "{{ rhel9cis_shell_executable }}"
+  changed_when: false
+  failed_when: discovered_auditd_immutable_check.rc not in [ 0, 1 ]
+  check_mode: false
+  register: discovered_auditd_immutable_check
+
 - name: "POST | AUDITD | Apply auditd template for section 6.2.3.x"
   when: update_audit_template
   vars:
@@ -47,7 +58,10 @@
     owner: root
     group: root
     mode: 'u-x,go-rwx'
-  notify: Restart auditd
+  notify:
+    - Auditd rules reload
+    - Audit immutable fact
+    - Restart auditd
 
 - name: POST | AUDITD | Flush handlers
   ansible.builtin.meta: flush_handlers

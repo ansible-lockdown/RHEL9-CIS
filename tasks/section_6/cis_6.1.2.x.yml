@@ -52,17 +52,25 @@
       ansible.builtin.find:
         paths: /etc/rsyslog.d
         patterns: '*.conf'
-        contains: '^\s*(\$FileCreateMode\s+|.*\bfileCreateMode\s*=\s*"?)0?([1357][0-7]{2}|[0-7][1235-7][0-7]|[0-7]{2}[1-7])\b'
+        file_type: file
       register: discovered_rsyslog_filecreatemode_dropins
 
-    - name: "6.1.2.3 | PATCH | Ensure rsyslog log file creation mode is configured | Comment out permissive modes in drop-ins"
+    - name: "6.1.2.3 | PATCH | Ensure rsyslog log file creation mode is configured | Tighten permissive modes"
       ansible.builtin.replace:
-        path: "{{ item.path }}"
-        regexp: '^(\s*(\$FileCreateMode\s+|.*\bfileCreateMode\s*=\s*"?)0?([1357][0-7]{2}|[0-7][1235-7][0-7]|[0-7]{2}[1-7])\b.*)$'
-        replace: '#\1'
-      loop: "{{ discovered_rsyslog_filecreatemode_dropins.files }}"
+        path: "{{ item }}"
+        regexp: '(?i)^([ \t]*(?:\$FileCreateMode[ \t]+|[^#\n]*\bfileCreateMode[ \t]*=[ \t]*"?))0?(?:[1357][0-7]{2}|[0-7][1235-7][0-7]|[0-7]{2}[1-7])\b'
+        replace: '\g<1>0640'
+      loop: "{{ ['/etc/rsyslog.conf'] + (discovered_rsyslog_filecreatemode_dropins.files | map(attribute='path') | list) }}"
+
+    - name: "6.1.2.3 | AUDIT | Ensure rsyslog log file creation mode is configured | Check for an active mode in rsyslog.conf"
+      ansible.builtin.command: grep -ciE '^[[:space:]]*[$]FileCreateMode[[:space:]]' /etc/rsyslog.conf
+      changed_when: false
+      check_mode: false
+      failed_when: discovered_rsyslog_filecreatemode.rc not in [ 0, 1 ]
+      register: discovered_rsyslog_filecreatemode
 
     - name: "6.1.2.3 | PATCH | Ensure rsyslog log file creation mode is configured | Set mode"
+      when: discovered_rsyslog_filecreatemode.stdout | int == 0
       ansible.builtin.lineinfile:
         path: /etc/rsyslog.conf
         regexp: '^\s*#?\s*\$FileCreateMode\s'
@@ -174,7 +182,7 @@
       when: not rhel9cis_system_is_log_server
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^(\s*module\(load="?(imtcp|imudp|imptcp|imrelp)"?.*)$'
+        regexp: '^([ \t]*module\(load="?(imtcp|imudp|imptcp|imrelp)"?.*)$'
         replace: '#\1'
       notify: Restart rsyslog
       loop: "{{ ['/etc/rsyslog.conf'] + (discovered_rsyslog_logserver_dropins.files | map(attribute='path') | list) }}"
@@ -183,7 +191,7 @@
       when: not rhel9cis_system_is_log_server
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^(\s*input\(type="?(imtcp|imudp|imptcp|imrelp)"?.*)$'
+        regexp: '^([ \t]*input\(type="?(imtcp|imudp|imptcp|imrelp)"?.*)$'
         replace: '#\1'
       notify: Restart rsyslog
       loop: "{{ ['/etc/rsyslog.conf'] + (discovered_rsyslog_logserver_dropins.files | map(attribute='path') | list) }}"
@@ -192,7 +200,7 @@
       when: not rhel9cis_system_is_log_server
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^(\s*\$ModLoad\s+(imtcp|imudp|imptcp|imrelp)\b.*)$'
+        regexp: '^([ \t]*\$ModLoad\s+(imtcp|imudp|imptcp|imrelp)\b.*)$'
         replace: '#\1'
       notify: Restart rsyslog
       loop: "{{ ['/etc/rsyslog.conf'] + (discovered_rsyslog_logserver_dropins.files | map(attribute='path') | list) }}"
@@ -201,7 +209,7 @@
       when: not rhel9cis_system_is_log_server
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^(\s*\$(InputTCPServerRun|UDPServerRun|InputPTCPServerRun|InputRELPServerRun)\b.*)$'
+        regexp: '^([ \t]*\$(InputTCPServerRun|UDPServerRun|InputPTCPServerRun|InputRELPServerRun)\b.*)$'
         replace: '#\1'
       notify: Restart rsyslog
       loop: "{{ ['/etc/rsyslog.conf'] + (discovered_rsyslog_logserver_dropins.files | map(attribute='path') | list) }}"
@@ -505,6 +513,7 @@
         regexp: "{{ item.regexp }}"
         line: "{{ item.line }}"
         insertbefore: '^\s*include\s'
+        firstmatch: true
       loop:
         - { regexp: '^\s*(daily|weekly|monthly|yearly)\s*$', line: "{{ rhel9cis_rsyslog_logrotate_rotated_when }}", apply: true }
         - { regexp: '^\s*rotate\s+\d+', line: "rotate {{ rhel9cis_rsyslog_logrotate_rotatation_keep }}", apply: true }
