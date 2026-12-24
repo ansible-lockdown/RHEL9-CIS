@@ -35,6 +35,7 @@
 - ci: test instance destroyed unless debug is enabled
 - ci: aws-actions/configure-aws-credentials 6.3.2
 - ci: actions/checkout 7.0.1, aws-actions/configure-aws-credentials 6.3.1
+- ci: add-to-project action pinned to v2.0.1
 - README: pipeline badges read the published results
 - README rendered from the common template
 - dependabot updates raised against the benchmark line
