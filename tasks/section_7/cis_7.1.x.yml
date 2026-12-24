@@ -230,7 +230,7 @@
       ansible.builtin.shell: |
         set -o pipefail
         findmnt -Dkerno fstype,target | awk '($1 !~ /^[[:space:]]*(nfs|proc|cifs|smb|vfat|iso9660|efivarfs|selinuxfs|ncpfs)/ && $2 !~ /^(\/run|\/tmp|\/var\/tmp)(\/|$)/){print $2}' | while IFS= read -r l_mount; do
-          find "$l_mount" -mount -xdev \( -path "*/containers/storage/*" -o -path "*/containerd/*" -o -path "*/kubelet/*" -o -path "/sys/*" -o -path "/snap/*" -o -path "/boot/efi/*" \) -prune -o -type f -perm -0002 -print 2>/dev/null
+          find "$l_mount" -mount -xdev \( -path "*/containers/storage/*" -o -path "*/containerd/*" -o -path "*/kubelet/*" -o -path "*/docker/*" -o -path "/sys/*" -o -path "/snap/*" -o -path "/boot/efi/*" \) -prune -o -type f -perm -0002 -print 2>/dev/null
         done
       args:
         executable: "{{ rhel9cis_shell_executable }}"
@@ -257,7 +257,7 @@
       ansible.builtin.shell: |
         set -o pipefail
         findmnt -Dkerno fstype,target | awk '($1 !~ /^[[:space:]]*(nfs|proc|cifs|smb|vfat|iso9660|efivarfs|selinuxfs|ncpfs)/ && $2 !~ /^(\/run|\/tmp|\/var\/tmp)(\/|$)/){print $2}' | while IFS= read -r l_mount; do
-          find "$l_mount" -mount -xdev \( -path "*/containers/storage/*" -o -path "*/containerd/*" -o -path "*/kubelet/*" -o -path "/sys/*" -o -path "/snap/*" -o -path "/boot/efi/*" \) -prune -o -type d -perm -0002 ! -perm -1000 -print 2>/dev/null
+          find "$l_mount" -mount -xdev \( -path "*/containers/storage/*" -o -path "*/containerd/*" -o -path "*/kubelet/*" -o -path "*/docker/*" -o -path "/sys/*" -o -path "/snap/*" -o -path "/boot/efi/*" \) -prune -o -type d -perm -0002 ! -perm -1000 -print 2>/dev/null
         done
       args:
         executable: "{{ rhel9cis_shell_executable }}"
@@ -288,17 +288,32 @@
     - permissions
   block:
     - name: "7.1.12 | AUDIT | Ensure no files or directories without an owner and a group exist | Get list files or directories"
-      ansible.builtin.command: "find {{ item.mount }} -xdev {{ rhel9cis_exclude_unowned_search_path }} \\( -nouser -o -nogroup \\) -not -fstype nfs"
+      ansible.builtin.shell: |
+        set -o pipefail
+        set -f
+        ux=""; gx=""
+        for f in uid gid; do
+          [ -r "/etc/sub$f" ] || continue
+          while IFS=: read -r _n s c || [ -n "$_n" ]; do
+            case "$s" in ''|*[!0-9]*) continue ;; esac
+            case "$c" in ''|*[!0-9]*) continue ;; esac
+            [ "$s" -gt 0 ] || continue
+            r="! ( -$f +$((s-1)) -$f -$((s+c)) )"
+            if [ "$f" = uid ]; then ux="$ux $r"; else gx="$gx $r"; fi
+          done < "/etc/sub$f"
+        done
+        findmnt -Dkerno fstype,target | awk '($1 !~ /^[[:space:]]*(nfs|proc|cifs|smb|vfat|iso9660|efivarfs|selinuxfs|ncpfs)/ && $2 !~ /^(\/run|\/tmp|\/var\/tmp)(\/|$)/){print $2}' | while IFS= read -r l_mount; do
+          find "$l_mount" -xdev {{ rhel9cis_exclude_unowned_search_path }} \( -type f -o -type d \) \( \( -nouser $ux -printf 'owner|%p\n' \) , \( -nogroup $gx -printf 'group|%p\n' \) \) 2>/dev/null || true
+        done
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
-      failed_when: false
       check_mode: false
       register: discovered_unowned_files
-      with_items:
-        - "{{ ansible_facts['mounts'] }}"
 
     - name: "7.1.12 | AUDIT | Ensure no files or directories without an owner and a group exist | Flatten no_user_items results for easier use"
       ansible.builtin.set_fact:
-        discovered_unowned_files_flatten: "{{ discovered_unowned_files.results | selectattr('stdout_lines', 'defined') | map(attribute='stdout_lines') | flatten }}"
+        discovered_unowned_files_flatten: "{{ discovered_unowned_files.stdout_lines | unique }}"
 
     - name: "7.1.12 | AUDIT | Ensure no files or directories without an owner and a group exist | Alert on unowned files and directories"
       when:
@@ -315,9 +330,9 @@
         - rhel9cis_ownership_adjust
         - discovered_unowned_files_flatten | length > 0
       ansible.builtin.file:
-        path: "{{ item }}"
-        owner: "{{ rhel9cis_unowned_owner }}"
-        group: "{{ rhel9cis_ungrouped_group }}"
+        path: "{{ item.split('|', 1)[1] }}"
+        owner: "{{ item is match('owner[|]') | ternary(rhel9cis_unowned_owner, omit) }}"
+        group: "{{ item is match('group[|]') | ternary(rhel9cis_ungrouped_group, omit) }}"
       with_items:
         - "{{ discovered_unowned_files_flatten }}"
 

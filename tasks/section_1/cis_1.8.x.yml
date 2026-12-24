@@ -49,6 +49,7 @@
         path: /etc/dconf/profile/user
         regexp: "{{ item.regexp }}"
         line: "{{ item.line }}"
+        insertafter: '^user-db'
         create: true
         owner: root
         group: root
@@ -56,7 +57,7 @@
       notify: Reload dconf
       loop:
         - { regexp: '^user-db', line: 'user-db:user' }
-        - { regexp: '^system-db', line: 'system-db:{{ rhel9cis_dconf_db_name }}' }
+        - { regexp: '^\s*system-db:{{ rhel9cis_dconf_db_name }}\s*$', line: 'system-db:{{ rhel9cis_dconf_db_name }}' }
 
     - name: "1.8.1 | PATCH | Ensure GDM login banner is configured | Make lock directory"
       ansible.builtin.file:
@@ -139,6 +140,7 @@
         path: /etc/dconf/profile/user
         regexp: "{{ item.regexp }}"
         line: "{{ item.line }}"
+        insertafter: '^user-db'
         create: true
         owner: root
         group: root
@@ -146,7 +148,7 @@
       notify: Reload dconf
       loop:
         - { regexp: '^user-db', line: 'user-db:user' }
-        - { regexp: '^system-db', line: 'system-db:{{ rhel9cis_dconf_db_name }}' }
+        - { regexp: '^\s*system-db:{{ rhel9cis_dconf_db_name }}\s*$', line: 'system-db:{{ rhel9cis_dconf_db_name }}' }
 
     - name: "1.8.2 | PATCH | Ensure GDM disable-user-list is configured | Make lock directory"
       ansible.builtin.file:
@@ -217,13 +219,14 @@
         path: /etc/dconf/profile/user
         regexp: "{{ item.regexp }}"
         line: "{{ item.line }}"
+        insertafter: '^user-db'
         create: true
         owner: root
         group: root
         mode: 'go-wx'
       loop:
         - { regexp: '^user-db', line: 'user-db:user' }
-        - { regexp: '^system-db', line: 'system-db:local' }
+        - { regexp: '^\s*system-db:{{ rhel9cis_dconf_db_name }}\s*$', line: 'system-db:{{ rhel9cis_dconf_db_name }}' }
 
     - name: "1.8.3 | PATCH | Ensure GDM screen lock is configured | Make db directory"
       ansible.builtin.file:

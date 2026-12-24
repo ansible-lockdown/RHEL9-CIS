@@ -14,10 +14,30 @@
     - NIST800-53R5_SC-6
   ansible.builtin.debug:
     msg: "Captured in prelim to ensure not LEGACY. Runs handler to update"
-  changed_when: prelim_system_wide_crypto_policy.stdout.split(':')[0] != rhel9cis_crypto_policy
+  changed_when: prelim_system_wide_crypto_policy.stdout.split(':')[0] != rhel9cis_crypto_policy_base
   notify:
     - Update Crypto Policy
     - Set Crypto Policy
+
+- name: "1.6.1 | PATCH | Ensure system wide crypto policy is not legacy | Reapply the current policy when its policy files changed since it was set"
+  when:
+    - rhel9cis_rule_1_6_1
+    - rhel9cis_crypto_policy_ansiblemanaged
+    - not ansible_facts['fips'] or current_crypto_policy == 'FIPS'
+    - prelim_crypto_policy_check.rc | default(0) == 1
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - crypto
+    - rule_1.6.1
+    - NIST800-53R5_SC-6
+  ansible.builtin.command: update-crypto-policies --set "{{ prelim_system_wide_crypto_policy.stdout }}"
+  changed_when: true
+  notify:
+    - Set reboot required
+    - Restart sshd
 
 - name: "1.6.2 | PATCH | Ensure system wide crypto policy disables sha1 hash and signature support | Add submodule exclusion"
   when:
@@ -45,7 +65,7 @@
     - name: "1.6.2 | PATCH | Ensure system wide crypto policy disables sha1 hash and signature support | submodule to crypto policy modules"
       ansible.builtin.set_fact:
         rhel9cis_crypto_policy_module: "{{ rhel9cis_crypto_policy_module + ':' + 'NO-SHA1' }}"
-      changed_when: discovered_no_sha1_template is changed or (not ansible_facts['fips'] and 'NO-SHA1' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':'))  # noqa: no-handler
+      changed_when: discovered_no_sha1_template is changed or 'NO-SHA1' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':')  # noqa: no-handler
       notify:
         - Update Crypto Policy
         - Set Crypto Policy
@@ -76,7 +96,7 @@
     - name: "1.6.3 | PATCH | Ensure system wide crypto policy macs are configured | submodule to crypto policy modules"
       ansible.builtin.set_fact:
         rhel9cis_crypto_policy_module: "{{ rhel9cis_crypto_policy_module + ':' + 'NO-WEAKMAC' }}"
-      changed_when: discovered_no_weakmac_template is changed or (not ansible_facts['fips'] and 'NO-WEAKMAC' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':'))  # noqa: no-handler
+      changed_when: discovered_no_weakmac_template is changed or 'NO-WEAKMAC' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':')  # noqa: no-handler
       notify:
         - Update Crypto Policy
         - Set Crypto Policy
@@ -107,7 +127,7 @@
     - name: "1.6.4 | PATCH | Ensure system wide crypto policy disables cbc for ssh | submodule to crypto policy modules"
       ansible.builtin.set_fact:
         rhel9cis_crypto_policy_module: "{{ rhel9cis_crypto_policy_module + ':' + 'NO-SSHCBC' }}"
-      changed_when: discovered_no_sshcbc_template is changed or (not ansible_facts['fips'] and 'NO-SSHCBC' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':'))  # noqa: no-handler
+      changed_when: discovered_no_sshcbc_template is changed or 'NO-SSHCBC' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':')  # noqa: no-handler
       notify:
         - Update Crypto Policy
         - Set Crypto Policy
@@ -138,7 +158,7 @@
     - name: "1.6.5 | PATCH | Ensure system wide crypto policy disables chacha20- poly1305 for ssh | submodule to crypto policy modules"
       ansible.builtin.set_fact:
         rhel9cis_crypto_policy_module: "{{ rhel9cis_crypto_policy_module + ':' + 'NO-SSHWEAKCIPHERS' }}"
-      changed_when: discovered_no_sshweakciphers_template is changed or (not ansible_facts['fips'] and 'NO-SSHWEAKCIPHERS' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':'))  # noqa: no-handler
+      changed_when: discovered_no_sshweakciphers_template is changed or 'NO-SSHWEAKCIPHERS' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':')  # noqa: no-handler
       notify:
         - Update Crypto Policy
         - Set Crypto Policy
@@ -147,6 +167,7 @@
   when:
     - rhel9cis_rule_1_6_6
     - "'NO-SSHETM' not in rhel9cis_crypto_policy_module"
+    - rhel9cis_crypto_policy_ansiblemanaged
   tags:
     - level1-server
     - level1-workstation
@@ -168,7 +189,7 @@
     - name: "1.6.6 | PATCH | Ensure system wide crypto policy disables EtM for ssh | submodule to crypto policy modules"
       ansible.builtin.set_fact:
         rhel9cis_crypto_policy_module: "{{ rhel9cis_crypto_policy_module + ':' + 'NO-SSHETM' }}"
-      changed_when: discovered_no_sshetm_template is changed or (not ansible_facts['fips'] and 'NO-SSHETM' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':'))  # noqa: no-handler
+      changed_when: discovered_no_sshetm_template is changed or 'NO-SSHETM' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':')  # noqa: no-handler
       notify:
         - Update Crypto Policy
         - Set Crypto Policy
@@ -196,7 +217,7 @@
       when: discovered_crypto_pq_module.stat.exists
       ansible.builtin.set_fact:
         rhel9cis_crypto_policy_module: "{{ rhel9cis_crypto_policy_module + ':' + 'PQ' }}"
-      changed_when: not ansible_facts['fips'] and 'PQ' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':')
+      changed_when: "'PQ' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':')"
       notify:
         - Update Crypto Policy
         - Set Crypto Policy

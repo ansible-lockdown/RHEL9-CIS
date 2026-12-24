@@ -27,5 +27,5 @@ kernel.randomize_va_space = 2
 {% endif %}
 {% if rhel9cis_rule_1_5_7 %}
 # CIS 1.5.7
-kernel.yama.ptrace_scope = 1
+kernel.yama.ptrace_scope = {{ rhel9cis_ptrace_scope }}
 {% endif %}

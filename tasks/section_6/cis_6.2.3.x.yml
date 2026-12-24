@@ -519,6 +519,16 @@
       ansible.builtin.command: augenrules --load
       changed_when: true
 
+    - name: "6.2.3.36 | AUDIT | Ensure the running and on disk configuration is the same | Reboot needed as rules are immutable"
+      when:
+        - discovered_augenrules_check.stdout is defined
+        - discovered_augenrules_check.stdout is not search('No change')
+        - prelim_auditd_immutable_check.rc == 0
+      ansible.builtin.debug:
+        msg: "Reboot required for auditd to load changed rules as immutable set"
+      changed_when: true
+      notify: Set reboot required
+
 - name: Auditd | 6.2.3.x | Auditd controls updated
   when: update_audit_template
   tags:

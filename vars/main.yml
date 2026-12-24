@@ -34,6 +34,20 @@ rhel9cis_allowed_crypto_policies_modules:
 # Used mainly for overriding to use a more POSIX compliant shell such as dash or ash when running in a container environment
 rhel9cis_shell_executable: /bin/bash
 
+# True when the custom authselect profile exists on the host or 5.3.2.1 created it in this run
+rhel9cis_authselect_custom_profile_ready: >-
+  {{ rhel9cis_authselect_custom_profile_name in ((prelim_authselect_profile_list | default({})).stdout | default(''))
+     or (not ansible_check_mode and discovered_authselect_profile_create is defined and discovered_authselect_profile_create is not skipped) }}
+
+# User running the playbook, the default for rhel9cis_sshd_allowusers
+rhel9cis_sshd_connecting_user: "{% if ansible_facts['user_id'] != 'root' %}{{ ansible_facts['user_id'] }}{% elif ansible_facts['env']['SUDO_USER'] is defined %}{{ ansible_facts['env']['SUDO_USER'] }}{% endif %}"
+
+# Base crypto policy to set: FIPS on a FIPS host, a FUTURE policy already in place is not lowered to DEFAULT
+rhel9cis_crypto_policy_base: >-
+  {{ 'FIPS' if ansible_facts['fips'] else
+     'FUTURE' if rhel9cis_crypto_policy == 'DEFAULT' and ((prelim_system_wide_crypto_policy | default({})).stdout | default('')).split(':')[0] == 'FUTURE'
+     else rhel9cis_crypto_policy }}
+
 # Used to control warning summary
 warn_control_list: ""
 warn_count: 0

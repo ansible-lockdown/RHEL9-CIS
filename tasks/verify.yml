@@ -1,0 +1,29 @@
+---
+
+- name: VERIFY | Find audit results
+  ansible.builtin.find:
+    paths: "{{ audit_log_dir }}"
+    patterns: "*-{{ benchmark }}-{{ benchmark_version }}_{{ item }}_scan_*.json"
+  register: discovered_audit_files
+  loop:
+    - pre
+    - post
+
+- name: VERIFY | Assert pre and post audit results exist
+  ansible.builtin.assert:
+    that: discovered_audit_files.results | map(attribute='matched') | min > 0
+    fail_msg: "Pre or post audit results not found in {{ audit_log_dir }}"
+
+- name: VERIFY | Read the latest audit results
+  ansible.builtin.slurp:
+    src: "{{ (item.files | sort(attribute='mtime') | last).path }}"
+  register: discovered_audit_content
+  loop: "{{ discovered_audit_files.results }}"
+
+- name: VERIFY | Assert remediation did not add audit failures
+  vars:
+    verify_failed: "{{ discovered_audit_content.results | map(attribute='content') | map('b64decode') | map('from_json') | map(attribute='summary') | map(attribute='failed-count') | list }}"
+  ansible.builtin.assert:
+    that: verify_failed[1] | int <= verify_failed[0] | int
+    fail_msg: "Post audit failures {{ verify_failed[1] }}, pre audit failures {{ verify_failed[0] }}"
+    success_msg: "Audit failures {{ verify_failed[0] }} -> {{ verify_failed[1] }}"

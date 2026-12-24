@@ -80,7 +80,7 @@
     - name: "5.2.4 | PATCH | Ensure sudo commands use pty | Set use_pty"
       ansible.builtin.lineinfile:
         path: /etc/sudoers
-        regexp: '^\s*Defaults\s+use_pty\b'
+        regexp: '^\s*Defaults\s+use_pty\s*$'
         line: "Defaults    use_pty"
         validate: '/usr/sbin/visudo -cf %s'
 
@@ -117,7 +117,7 @@
     - NIST800-53R5_AU-12
   ansible.builtin.lineinfile:
     path: /etc/sudoers
-    regexp: '^\s*Defaults\s+logfile\s*='
+    regexp: '^\s*Defaults\s+logfile\s*=\s*[^,]+$'
     line: 'Defaults    logfile="{{ rhel9cis_sudolog_location }}"'
     validate: '/usr/sbin/visudo -cf %s'
 
@@ -148,10 +148,10 @@
       when: discovered_nopasswd_sudoers.stdout | length > 0
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^((?!\s*(?:#{% for nopasswd_user in rhel9cis_sudoers_exclude_nopasswd_list %}|{{ nopasswd_user | regex_escape }}\s{% endfor %})).*)NOPASSWD(.*)'
-        replace: '\1PASSWD\2'
+        regexp: '^([ \t]*(?:#{% if rhel9cis_sudoers_exclude_nopasswd_list | length > 0 %}|(?:{{ rhel9cis_sudoers_exclude_nopasswd_list | map("regex_escape") | join("|") }})[ \t,]{% endif %})(?:[^\n]*\\\n)*[^\n]*)|\bNO(PASSWD)\b'
+        replace: '\1\2'
         validate: '/usr/sbin/visudo -cf %s'
-      loop: "{{ discovered_nopasswd_sudoers.stdout_lines }}"
+      loop: "{{ discovered_nopasswd_sudoers.stdout_lines | unique }}"
 
 - name: "5.2.7 | PATCH | Ensure re-authentication for privilege escalation is not disabled globally"
   when: rhel9cis_rule_5_2_7
@@ -259,7 +259,7 @@
     - name: "5.2.10 | AUDIT | Ensure sudo timestamp_timeout is configured | Get files with timeout set"
       ansible.builtin.shell: |
         set -o pipefail
-        grep -isE '^\s*Defaults.*timestamp_timeout' /etc/sudoers /etc/sudoers.d/* | cut -d":" -f1 | sort -u
+        grep -PHois -- '^\h*Defaults.*\btimestamp_timeout\h*=\h*\K-?\d+(\.\d+)?' /etc/sudoers /etc/sudoers.d/* | sort -u
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -276,10 +276,10 @@
         validate: '/usr/sbin/visudo -cf %s'
 
     - name: "5.2.10 | PATCH | Ensure sudo timestamp_timeout is configured | Set value if has results"
-      when: discovered_sudo_timeout_files.stdout | length > 0
+      when: item.split(':')[1] | float < 0 or item.split(':')[1] | float > rhel9cis_sudo_timestamp_timeout | float
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: 'timestamp_timeout\s*=\s*-?\d+'
+        path: "{{ item.split(':')[0] }}"
+        regexp: '\btimestamp_timeout\s*=\s*{{ item.split(":")[1] | regex_escape }}(?![\d.])'
         replace: "timestamp_timeout={{ rhel9cis_sudo_timestamp_timeout }}"
         validate: '/usr/sbin/visudo -cf %s'
       loop: "{{ discovered_sudo_timeout_files.stdout_lines }}"
@@ -335,7 +335,15 @@
       ansible.builtin.lineinfile:
         path: /etc/group
         regexp: '^{{ rhel9cis_sugroup }}(:.:.*:).*$'
-        line: '{{ rhel9cis_sugroup }}\g<1>'
+        line: "{{ rhel9cis_sugroup }}\\g<1>{{ (([rhel9cis_sugroup_members] if rhel9cis_sugroup_members is string else rhel9cis_sugroup_members) | join(',')) }}"
+        backrefs: true
+
+    - name: "5.2.12 | PATCH | Ensure access to the su command is restricted | remove users from group in gshadow"
+      no_log: true
+      ansible.builtin.lineinfile:
+        path: /etc/gshadow
+        regexp: "^{{ rhel9cis_sugroup }}(:[^:]*:[^:]*:).*$"
+        line: "{{ rhel9cis_sugroup }}\\g<1>{{ (([rhel9cis_sugroup_members] if rhel9cis_sugroup_members is string else rhel9cis_sugroup_members) | join(',')) }}"
         backrefs: true
 
     - name: "5.2.12 | PATCH | Ensure access to the su command is restricted | Setting pam_wheel to use_uid"
