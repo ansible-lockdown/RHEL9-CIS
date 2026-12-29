@@ -470,6 +470,7 @@ rhel9cis_selinux_enforce: {{ rhel9cis_selinux_enforce }}
 rhel9cis_config_aide: {{ rhel9cis_config_aide }}
 rhel9cis_force_user_maxdays: {{ rhel9cis_force_user_maxdays }}
 rhel9cis_force_user_mindays: {{ rhel9cis_force_user_mindays }}
+rhel9cis_force_user_warnage: {{ rhel9cis_force_user_warnage }}
 rhel9cis_system_users_shell: {{ rhel9cis_system_users_shell | to_json }}
 # 5.4.2.7 The role never sets nologin on the account running the playbook
 rhel9cis_playbook_user: {{ rhel9cis_playbook_user | to_json }}
@@ -649,6 +650,7 @@ rhel9cis_sudoers_exclude_nopasswd_list:
 # This variable determines the name of the group of users that are allowed to use the su command.
 # CIS requires that such a group be CREATED(named according to site policy) and be kept EMPTY.
 rhel9cis_sugroup: {{ rhel9cis_sugroup }}
+rhel9cis_sugroup_members: "{{ (([rhel9cis_sugroup_members] if rhel9cis_sugroup_members is string else rhel9cis_sugroup_members) | join(',')) }}"
 
 # Control 5.3.3.2
 # Choose if using minclass or credits options

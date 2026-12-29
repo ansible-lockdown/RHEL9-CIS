@@ -41,13 +41,38 @@
     - name: "5.4.2.2 | AUDIT | Ensure root is the only GID 0 account | Get members of gid 0"
       ansible.builtin.shell: |
         set -o pipefail
-        awk -F: '($1 !~ /^(root|sync|shutdown|halt|operator)$/ && $4=="0") {print $1}' /etc/passwd
+        awk -F: '($1 !~ /^(root|sync|shutdown|halt|operator)$/ && $4=="0" && $3!="0" && $6 !~ /^\/(root\/?)?$/) {print $1}' /etc/passwd
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
       failed_when: discovered_gid0_members.rc not in [ 0, 1 ]
       check_mode: false
       register: discovered_gid0_members
+
+    - name: "5.4.2.2 | AUDIT | Ensure root is the only GID 0 account | Get gid 0 members left for manual review"
+      ansible.builtin.shell: |
+        set -o pipefail
+        awk -F: '($1 !~ /^(root|sync|shutdown|halt|operator)$/ && $4=="0" && ($3=="0" || $6 ~ /^\/(root\/?)?$/)) {print $1}' /etc/passwd
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
+      changed_when: false
+      check_mode: false
+      failed_when: discovered_gid0_members_manual.rc not in [ 0, 1 ]
+      register: discovered_gid0_members_manual
+
+    - name: "5.4.2.2 | AUDIT | Ensure root is the only GID 0 account | Warning for members left in gid 0"
+      when: discovered_gid0_members_manual.stdout | length > 0
+      ansible.builtin.debug:
+        msg:
+          - "Warning!! These accounts have UID 0 or home / or /root and are left in GID 0 - changing their primary group would regroup the files under that home. Please resolve manually"
+          - "{{ discovered_gid0_members_manual.stdout_lines }}"
+
+    - name: "5.4.2.2 | AUDIT | Ensure root is the only GID 0 account | Warn Count"
+      when: discovered_gid0_members_manual.stdout | length > 0
+      ansible.builtin.import_tasks:
+        file: warning_facts.yml
+      vars:
+        warn_control_id: "5.4.2.2"
 
     - name: "5.4.2.2 | PATCH | Ensure root is the only GID 0 account | Move users not root out of gid 0"
       when:
@@ -94,7 +119,7 @@
     - name: "5.4.2.3 | AUDIT | Ensure group root is the only GID 0 group | Get groups with gid 0"
       ansible.builtin.shell: |
         set -o pipefail
-        awk -F: '$3=="0"{print $1}' /etc/group | grep -vw 'root'
+        awk -F: '$3=="0"{print $1}' /etc/group | grep -vx 'root'
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -269,15 +294,36 @@
     - rule_5.4.2.6
     - NIST800-53R5_AC-3
     - NIST800-53R5_MP-2
-  ansible.builtin.lineinfile:
-    path: "{{ item }}"
-    regexp: '^\s*umask\s+'
-    line: "umask {{ rhel9cis_root_umask }}"
-    create: true
-    mode: 'u-x,go-wx'
-  loop:
-    - /root/.bash_profile
-    - /root/.bashrc
+  block:
+    - name: "5.4.2.6 | AUDIT | Ensure root user umask is configured | Find root shell files and umask settings"
+      ansible.builtin.shell: |
+        for l_file in /root/.bash_profile /root/.bashrc; do
+          if grep -Psq -- '^umask\h+\S' "$l_file"; then echo "set:$l_file"; else echo "unset:$l_file"; fi
+        done
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
+      changed_when: false
+      check_mode: false
+      register: discovered_root_umask_files
+
+    - name: "5.4.2.6 | PATCH | Ensure root user umask is configured | Tighten weak umask statements"
+      when: item is match('set:')
+      vars:
+        accepted_umask: "{{ (rhel9cis_root_umask in ['027', '0027']) | ternary('0?[0-7][2367]7|u=[rwx]{0,3},g=[rx]{0,2},o=', rhel9cis_root_umask | regex_escape) }}"
+      ansible.builtin.replace:
+        path: "{{ item.split(':')[1] }}"
+        regexp: '(?m)^([ \t]*umask[ \t]+)(?!(?:{{ accepted_umask }})(?:[\s#;]|$))[^\s#;]+'
+        replace: '\g<1>{{ rhel9cis_root_umask }}'
+      loop: "{{ discovered_root_umask_files.stdout_lines }}"
+
+    - name: "5.4.2.6 | PATCH | Ensure root user umask is configured | Add umask where none is set"
+      when: item is match('unset:')
+      ansible.builtin.lineinfile:
+        path: "{{ item.split(':')[1] }}"
+        line: "umask {{ rhel9cis_root_umask }}"
+        create: true
+        mode: 'u-x,go-wx'
+      loop: "{{ discovered_root_umask_files.stdout_lines }}"
 
 - name: "5.4.2.7 | PATCH | Ensure system accounts do not have a valid login shell"
   when:

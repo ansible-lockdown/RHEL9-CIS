@@ -43,8 +43,17 @@
     prelim_min_int_uid: "{{ prelim_uid_min_id.stdout | default(min_int_uid, true) }}"
     prelim_max_int_uid: "{{ prelim_uid_max_id.stdout | default(max_int_uid, true) }}"
 
+- name: "PRELIM | Audit only is not run in check mode, stop the host"
+  when:
+    - audit_only
+    - ansible_check_mode
+  tags: run_audit
+  ansible.builtin.meta: end_host
+
 - name: "PRELIM | Include pre-remediation audit tasks"
-  when: run_audit or audit_only
+  when:
+    - run_audit or audit_only
+    - not ansible_check_mode
   tags: run_audit
   ansible.builtin.import_tasks: pre_remediation_audit.yml
 
@@ -156,7 +165,8 @@
   ansible.builtin.set_fact:
     prelim_tmp_svc: >-
       {{ (prelim_tmp_mount_source.status.ActiveState == 'active' and
-          prelim_tmp_mount_source.status.SourcePath | default('') != '/etc/fstab')
+          prelim_tmp_mount_source.status.SourcePath | default('') != '/etc/fstab' and
+         prelim_tmp_mount_source.status.UnitFileState | default('') is not match('masked'))
          if rhel9cis_tmp_svc == 'auto'
          else rhel9cis_tmp_svc | bool }}
 
@@ -209,12 +219,7 @@
 
 - name: "PRELIM | AUDIT | Check systemd coredump"
   when: rhel9cis_rule_1_5_9 or rhel9cis_rule_1_5_10
-  tags:
-    - level1-server
-    - level1-workstation
-    - rule_1.5.9
-    - rule_1.5.10
-    - systemd
+  tags: always
   ansible.builtin.stat:
     path: /etc/systemd/coredump.conf
   register: prelim_systemd_coredump
@@ -224,10 +229,23 @@
   tags:
     - level1-server
     - level1-workstation
+    - level2-server
+    - level2-workstation
+    - patch
     - rule_1.6.1
+    - rule_1.6.2
+    - rule_1.6.3
+    - rule_1.6.4
+    - rule_1.6.5
+    - rule_1.6.6
+    - rule_1.6.7
+    - rule_5.1.5
+    - rule_5.1.6
+    - rule_5.1.7
     - crypto
   block:
     - name: "PRELIM | PATCH | Install crypto-policies | pkgs present"
+      tags: always
       ansible.builtin.package:
         name:
           - crypto-policies
@@ -235,17 +253,29 @@
         state: present
 
     - name: "PRELIM | AUDIT | Gather system-wide crypto-policy"
+      tags: always
       ansible.builtin.command: 'update-crypto-policies --show'
       changed_when: false
       check_mode: false
       register: prelim_system_wide_crypto_policy
 
+    - name: "PRELIM | AUDIT | Gather system-wide crypto-policy | Check the applied policy matches the policy files"
+      when: not system_is_container
+      tags: always
+      ansible.builtin.command: update-crypto-policies --check
+      changed_when: false
+      failed_when: prelim_crypto_policy_check.rc not in [0, 1]
+      check_mode: false
+      register: prelim_crypto_policy_check
+
     - name: "PRELIM | AUDIT | Gather system-wide crypto-policy | set fact system policy"
+      tags: always
       ansible.builtin.set_fact:
         current_crypto_policy: "{{ prelim_system_wide_crypto_policy.stdout.split(':')[0] }}"
 
     - name: "PRELIM | AUDIT | Gather system-wide crypto-policy module | set fact system policy submodule"
       when: "':' in prelim_system_wide_crypto_policy.stdout"
+      tags: always
       ansible.builtin.set_fact:
         current_crypto_module: "{{ prelim_system_wide_crypto_policy.stdout.split(':')[1] }}"
 
@@ -311,15 +341,7 @@
 
 - name: "PRELIM | PATCH | sshd_config.d/50-redhat.conf exists"
   when: rhel9cis_rule_5_1_11 or rhel9cis_rule_5_1_12
-  tags:
-    - level1-server
-    - level1-workstation
-    - level2-server
-    - level2-workstation
-    - patch
-    - sshd
-    - rule_5.1.11
-    - rule_5.1.12
+  tags: always
   ansible.builtin.stat:
     path: /etc/ssh/sshd_config.d/50-redhat.conf
   register: prelim_sshd_50_redhat_file
@@ -334,11 +356,7 @@
 
 - name: "PRELIM | AUDIT | Gather UID 0 accounts other than root"
   when: rhel9cis_rule_5_4_2_1
-  tags:
-    - rule_5.4.2.1
-    - level1-server
-    - level1-workstation
-    - users
+  tags: always
   ansible.builtin.shell: |
     set -o pipefail
     awk -F: '($3 == 0 && $1 != "root") { print $1 }' /etc/passwd
@@ -393,11 +411,11 @@
       rhel9cis_rule_6_2_4_4
   tags: always
   ansible.builtin.shell: |
-    set -o pipefail
-    grep ^log_file /etc/audit/auditd.conf | awk '{ print $NF }'
+    awk -F= '/^[ \t]*log_file[ \t]*=/ {gsub(/[ \t]/, "", $2); f = $2} END {print (f ? f : "/var/log/audit/audit.log")}' /etc/audit/auditd.conf 2>/dev/null
   args:
     executable: "{{ rhel9cis_shell_executable }}"
   changed_when: false
+  failed_when: prelim_auditd_logfile.stdout | length == 0
   check_mode: false
   register: prelim_auditd_logfile
 
@@ -406,14 +424,7 @@
     - rhel9cis_rule_6_2_4_5 or
       rhel9cis_rule_6_2_4_6 or
       rhel9cis_rule_6_2_4_7
-  tags:
-    - level2-server
-    - level2-workstation
-    - patch
-    - auditd
-    - rule_6.2.4.5
-    - rule_6.2.4.6
-    - rule_6.2.4.7
+  tags: always
   ansible.builtin.find:
     path: /etc/audit
     file_type: file

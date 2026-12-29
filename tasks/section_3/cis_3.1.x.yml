@@ -74,6 +74,7 @@
         create: true
         mode: 'u-x,go-rwx'
       loop: "{{ discovered_wireless_modules.stdout_lines }}"
+      register: discovered_wireless_install_conf
 
     - name: "3.1.2 | PATCH | Ensure wireless interfaces are not available | Deny list modules"
       ansible.builtin.lineinfile:
@@ -83,19 +84,23 @@
         create: true
         mode: 'u-x,go-rwx'
       loop: "{{ discovered_wireless_modules.stdout_lines }}"
+      register: discovered_wireless_blacklist_conf
 
     - name: "3.1.2 | PATCH | Ensure wireless interfaces are not available | Unload modules"
+      when: rhel9cis_disruption_high
       community.general.modprobe:
         name: "{{ item }}"
         state: absent
       loop: "{{ discovered_wireless_modules.stdout_lines }}"
       failed_when:
-        - discovered_wireless_unload.failed | default(false)
+        - discovered_wireless_unload is failed
         - discovered_wireless_unload.msg | default('') is not search('is in use|is builtin')
       register: discovered_wireless_unload
 
-    - name: "3.1.2 | PATCH | Ensure wireless interfaces are not available | Reboot required while a wireless module is in use"
-      when: discovered_wireless_unload.results | default([]) | selectattr('stderr', 'defined') | map(attribute='stderr') | select('search', 'in use') | list | length > 0
+    - name: "3.1.2 | PATCH | Ensure wireless interfaces are not available | Reboot required while a wireless module is loaded"
+      when: >-
+        (not rhel9cis_disruption_high and (discovered_wireless_install_conf is changed or discovered_wireless_blacklist_conf is changed)) or
+        (discovered_wireless_unload.results | default([]) | map('to_json') | select('search', 'in use') | list | length > 0)
       ansible.builtin.set_fact:
         change_requires_reboot: true
 

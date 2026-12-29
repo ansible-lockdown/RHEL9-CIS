@@ -150,7 +150,7 @@
     - name: "5.1.5 | PATCH | Ensure sshd Ciphers are configured | submodule to crypto policy modules"
       ansible.builtin.set_fact:
         rhel9cis_crypto_policy_module: "{{ rhel9cis_crypto_policy_module + ':NO-SSHWEAKCIPHERS' }}"
-      changed_when: discovered_sshd_no_sshweakciphers_template is changed or (not ansible_facts['fips'] and 'NO-SSHWEAKCIPHERS' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':'))  # noqa: no-handler
+      changed_when: discovered_sshd_no_sshweakciphers_template is changed or 'NO-SSHWEAKCIPHERS' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':')  # noqa: no-handler
       notify:
         - Update Crypto Policy
         - Set Crypto Policy
@@ -181,7 +181,7 @@
     - name: "5.1.6 | PATCH | Ensure sshd KexAlgorithms is configured | submodule to crypto policy modules"
       ansible.builtin.set_fact:
         rhel9cis_crypto_policy_module: "{{ rhel9cis_crypto_policy_module + ':NO-SHA1' }}"
-      changed_when: discovered_sshd_no_sha1_template is changed or (not ansible_facts['fips'] and 'NO-SHA1' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':'))  # noqa: no-handler
+      changed_when: discovered_sshd_no_sha1_template is changed or 'NO-SHA1' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':')  # noqa: no-handler
       notify:
         - Update Crypto Policy
         - Set Crypto Policy
@@ -212,7 +212,7 @@
     - name: "5.1.7 | PATCH | Ensure sshd MACs are configured | submodule to crypto policy modules"
       ansible.builtin.set_fact:
         rhel9cis_crypto_policy_module: "{{ rhel9cis_crypto_policy_module + ':' + 'NO-SSHWEAKMACS' }}"
-      changed_when: discovered_no_sshweakmacs_template is changed or (not ansible_facts['fips'] and 'NO-SSHWEAKMACS' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':'))  # noqa: no-handler
+      changed_when: discovered_no_sshweakmacs_template is changed or 'NO-SSHWEAKMACS' not in (prelim_system_wide_crypto_policy.stdout | default('')).split(':')  # noqa: no-handler
       notify:
         - Update Crypto Policy
         - Set Crypto Policy
@@ -229,8 +229,21 @@
     - NIST800-53R5_AC-3
     - NIST800-53R5_MP-2
   block:
+    - name: "5.1.8 | AUDIT | Ensure sshd access is configured | Get current allow lists"
+      ansible.builtin.shell: |
+        set -o pipefail
+        sshd -T -C user=root -C host=localhost -C addr=127.0.0.1 2>/dev/null | grep -E '^allow(users|groups) '
+      args:
+        executable: "{{ rhel9cis_shell_executable }}"
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      register: discovered_sshd_allow_lists
+
     - name: "5.1.8 | PATCH | Ensure sshd access is configured | Add line to sshd_config for allowusers"
-      when: "rhel9cis_sshd_allowusers | length > 0"
+      when:
+        - rhel9cis_sshd_allowusers | length > 0
+        - rhel9cis_sshd_allowusers != rhel9cis_sshd_connecting_user or discovered_sshd_allow_lists.stdout | length == 0
       ansible.builtin.lineinfile:
         path: "{{ rhel9cis_sshd_config_file }}"
         regexp: "^AllowUsers"

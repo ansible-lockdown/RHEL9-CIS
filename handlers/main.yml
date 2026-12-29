@@ -161,40 +161,58 @@
 
 - name: Update Crypto Policy
   ansible.builtin.set_fact:
-    rhel9cis_full_crypto_policy: "{{ rhel9cis_crypto_policy }}{{ rhel9cis_crypto_policy_module }}{% if rhel9cis_additional_crypto_policy_module | length > 0 %}:{{ rhel9cis_additional_crypto_policy_module }}{% endif %}"
+    rhel9cis_full_crypto_policy: "{{ ([rhel9cis_crypto_policy_base] + (crypto_policy_cis_modules | select('in', crypto_policy_wanted_modules) | list) + rhel9cis_additional_crypto_policy_module.split(':')) | reject('equalto', '') | unique | join(':') }}"
+  vars:
+    crypto_policy_cis_modules: "{{ (['NO-SHA1'] if (rhel9cis_rule_1_6_2 or rhel9cis_rule_5_1_6) else []) + (['NO-WEAKMAC'] if rhel9cis_rule_1_6_3 else []) + (['NO-SSHCBC'] if rhel9cis_rule_1_6_4 else []) + (['NO-SSHWEAKCIPHERS'] if (rhel9cis_rule_1_6_5 or rhel9cis_rule_5_1_5) else []) + (['NO-SSHETM'] if rhel9cis_rule_1_6_6 else []) + (['NO-SSHWEAKMACS'] if rhel9cis_rule_5_1_7 else []) + (['PQ'] if rhel9cis_rule_1_6_7 else []) }}"
+    crypto_policy_wanted_modules: "{{ (prelim_system_wide_crypto_policy.stdout | default('')).split(':')[1:] + rhel9cis_crypto_policy_module.split(':') }}"
   notify: Set Crypto Policy
 
 - name: Set Crypto Policy
-  when: prelim_system_wide_crypto_policy.stdout != rhel9cis_full_crypto_policy
   ansible.builtin.command: update-crypto-policies --set "{{ rhel9cis_full_crypto_policy }}"
   changed_when: true
   notify:
     - Set reboot required
     - Restart sshd
 
+- name: Gather service facts before a restart or reload
+  ansible.builtin.service_facts:
+  listen:
+    - Restart chronyd
+    - Reload firewalld
+    - Restart firewalld
+    - Restart sshd
+    - Restart postfix
+    - Restart rsyslog
+
 - name: Restart chronyd
-  when: "'chrony' in ansible_facts['packages'] or (not ansible_check_mode and discovered_chrony_install is changed)"
-  ansible.builtin.systemd:
+  when: >-
+    ansible_facts['services']['chronyd.service']['state'] | default('') == 'running' or
+    (not ansible_check_mode and discovered_chrony_install | default({}) is changed)
+  ansible.builtin.systemd_service:
     name: chronyd
     state: restarted
 
 - name: Reload firewalld
-  ansible.builtin.systemd:
+  when: ansible_facts['services']['firewalld.service']['state'] | default('') == 'running'
+  ansible.builtin.systemd_service:
     name: firewalld
     state: reloaded
 
 - name: Restart firewalld
-  ansible.builtin.systemd:
+  when: ansible_facts['services']['firewalld.service']['state'] | default('') == 'running'
+  ansible.builtin.systemd_service:
     name: firewalld
     state: restarted
 
 - name: Restart sshd
-  ansible.builtin.systemd:
+  when: ansible_facts['services']['sshd.service']['state'] | default('') == 'running'
+  ansible.builtin.systemd_service:
     name: sshd
     state: restarted
 
 - name: Restart postfix
-  ansible.builtin.systemd:
+  when: ansible_facts['services']['postfix.service']['state'] | default('') == 'running'
+  ansible.builtin.systemd_service:
     name: postfix
     state: restarted
 
@@ -207,13 +225,13 @@
   changed_when: true
 
 - name: Restart rsyslog
-  when: not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
-  ansible.builtin.systemd:
+  when: ansible_facts['services']['rsyslog.service']['state'] | default('') == 'running'
+  ansible.builtin.systemd_service:
     name: rsyslog
     state: restarted
 
 - name: Restart journald
-  ansible.builtin.systemd:
+  ansible.builtin.systemd_service:
     name: systemd-journald
     state: restarted
 
@@ -222,7 +240,7 @@
   changed_when: true
 
 - name: Systemd daemon reload
-  ansible.builtin.systemd:
+  ansible.builtin.systemd_service:
     daemon-reload: true
 
 - name: Authselect update
@@ -230,14 +248,14 @@
   changed_when: true
 
 - name: Auditd rules reload
-  when: prelim_auditd_immutable_check.rc | default(1) != 0
+  when: discovered_auditd_immutable_check.rc | default(1) != 0
   ansible.builtin.command: augenrules --load
   changed_when: true
   failed_when: discovered_augenrule_check.rc not in [ 0, 1 ]
   register: discovered_augenrule_check
 
 - name: Audit immutable fact
-  when: prelim_auditd_immutable_check.rc | default(1) == 0
+  when: discovered_auditd_immutable_check.rc | default(1) == 0
   ansible.builtin.debug:
     msg: "Reboot required for auditd to apply new rules as immutable set"
   changed_when: true
@@ -253,7 +271,7 @@
 
 - name: Start auditd process
   when: not system_is_container
-  ansible.builtin.systemd:
+  ansible.builtin.systemd_service:
     name: auditd
     state: started
   listen: Restart auditd

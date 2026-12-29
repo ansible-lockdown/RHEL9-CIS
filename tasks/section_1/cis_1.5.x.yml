@@ -21,7 +21,7 @@
     - name: "1.5.1 | AUDIT | Ensure fs.protected_hardlinks is configured | Find files setting fs.protected_hardlinks"
       ansible.builtin.shell: |
         set -o pipefail
-        grep -Els -- '^[[:space:]]*fs[.]protected_hardlinks[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
+        grep -Els -- '^[[:space:]]*-?fs[./]protected_hardlinks[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -32,7 +32,7 @@
     - name: "1.5.1 | PATCH | Ensure fs.protected_hardlinks is configured | Comment out conflicting entries"
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^([ \t]*fs\.protected_hardlinks[ \t]*=[ \t]*(?![ \t]|1[ \t]*$).*)$'
+        regexp: '^([ \t]*-?fs[./]protected_hardlinks[ \t]*=[ \t]*(?![ \t]|1[ \t]*$).*)$'
         replace: '# \1'
       loop: "{{ discovered_sysctl_fs_protected_hardlinks.stdout_lines }}"
       notify: Reload sysctl
@@ -58,7 +58,7 @@
     - name: "1.5.2 | AUDIT | Ensure fs.protected_symlinks is configured | Find files setting fs.protected_symlinks"
       ansible.builtin.shell: |
         set -o pipefail
-        grep -Els -- '^[[:space:]]*fs[.]protected_symlinks[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
+        grep -Els -- '^[[:space:]]*-?fs[./]protected_symlinks[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -69,7 +69,7 @@
     - name: "1.5.2 | PATCH | Ensure fs.protected_symlinks is configured | Comment out conflicting entries"
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^([ \t]*fs\.protected_symlinks[ \t]*=[ \t]*(?![ \t]|1[ \t]*$).*)$'
+        regexp: '^([ \t]*-?fs[./]protected_symlinks[ \t]*=[ \t]*(?![ \t]|1[ \t]*$).*)$'
         replace: '# \1'
       loop: "{{ discovered_sysctl_fs_protected_symlinks.stdout_lines }}"
       notify: Reload sysctl
@@ -92,7 +92,7 @@
     - name: "1.5.3 | AUDIT | Ensure fs.suid_dumpable is configured | Find files setting fs.suid_dumpable"
       ansible.builtin.shell: |
         set -o pipefail
-        grep -Els -- '^[[:space:]]*fs[.]suid_dumpable[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
+        grep -Els -- '^[[:space:]]*-?fs[./]suid_dumpable[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -103,7 +103,7 @@
     - name: "1.5.3 | PATCH | Ensure fs.suid_dumpable is configured | Comment out conflicting entries"
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^([ \t]*fs\.suid_dumpable[ \t]*=[ \t]*(?![ \t]|0[ \t]*$).*)$'
+        regexp: '^([ \t]*-?fs[./]suid_dumpable[ \t]*=[ \t]*(?![ \t]|0[ \t]*$).*)$'
         replace: '# \1'
       loop: "{{ discovered_sysctl_fs_suid_dumpable.stdout_lines }}"
       notify: Reload sysctl
@@ -129,7 +129,7 @@
     - name: "1.5.4 | AUDIT | Ensure kernel.dmesg_restrict is configured | Find files setting kernel.dmesg_restrict"
       ansible.builtin.shell: |
         set -o pipefail
-        grep -Els -- '^[[:space:]]*kernel[.]dmesg_restrict[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
+        grep -Els -- '^[[:space:]]*-?kernel[./]dmesg_restrict[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -140,7 +140,7 @@
     - name: "1.5.4 | PATCH | Ensure kernel.dmesg_restrict is configured | Comment out conflicting entries"
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^([ \t]*kernel\.dmesg_restrict[ \t]*=[ \t]*(?![ \t]|1[ \t]*$).*)$'
+        regexp: '^([ \t]*-?kernel[./]dmesg_restrict[ \t]*=[ \t]*(?![ \t]|1[ \t]*$).*)$'
         replace: '# \1'
       loop: "{{ discovered_sysctl_kernel_dmesg_restrict.stdout_lines }}"
       notify: Reload sysctl
@@ -164,7 +164,7 @@
     - name: "1.5.5 | AUDIT | Ensure kernel.kptr_restrict is configured | Find files setting kernel.kptr_restrict"
       ansible.builtin.shell: |
         set -o pipefail
-        grep -Els -- '^[[:space:]]*kernel[.]kptr_restrict[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
+        grep -Els -- '^[[:space:]]*-?kernel[./]kptr_restrict[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -175,7 +175,7 @@
     - name: "1.5.5 | PATCH | Ensure kernel.kptr_restrict is configured | Comment out conflicting entries"
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^([ \t]*kernel\.kptr_restrict[ \t]*=[ \t]*(?![ \t]|(1|2)[ \t]*$).*)$'
+        regexp: '^([ \t]*-?kernel[./]kptr_restrict[ \t]*=[ \t]*(?![ \t]|(1|2)[ \t]*$).*)$'
         replace: '# \1'
       loop: "{{ discovered_sysctl_kernel_kptr_restrict.stdout_lines }}"
       notify: Reload sysctl
@@ -199,7 +199,7 @@
     - name: "1.5.6 | AUDIT | Ensure kernel.randomize_va_space is configured | Find files setting kernel.randomize_va_space"
       ansible.builtin.shell: |
         set -o pipefail
-        grep -Els -- '^[[:space:]]*kernel[.]randomize_va_space[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
+        grep -Els -- '^[[:space:]]*-?kernel[./]randomize_va_space[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -210,7 +210,7 @@
     - name: "1.5.6 | PATCH | Ensure kernel.randomize_va_space is configured | Comment out conflicting entries"
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^([ \t]*kernel\.randomize_va_space[ \t]*=[ \t]*(?![ \t]|2[ \t]*$).*)$'
+        regexp: '^([ \t]*-?kernel[./]randomize_va_space[ \t]*=[ \t]*(?![ \t]|2[ \t]*$).*)$'
         replace: '# \1'
       loop: "{{ discovered_sysctl_kernel_randomize_va_space.stdout_lines }}"
       notify: Reload sysctl
@@ -234,7 +234,7 @@
     - name: "1.5.7 | AUDIT | Ensure kernel.yama.ptrace_scope is configured | Find files setting kernel.yama.ptrace_scope"
       ansible.builtin.shell: |
         set -o pipefail
-        grep -Els -- '^[[:space:]]*kernel[.]yama[.]ptrace_scope[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
+        grep -Els -- '^[[:space:]]*-?kernel[./]yama[./]ptrace_scope[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/*.conf
       args:
         executable: "{{ rhel9cis_shell_executable }}"
       changed_when: false
@@ -245,7 +245,7 @@
     - name: "1.5.7 | PATCH | Ensure kernel.yama.ptrace_scope is configured | Comment out conflicting entries"
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^([ \t]*kernel\.yama\.ptrace_scope[ \t]*=[ \t]*(?![ \t]|(1|2|3)[ \t]*$).*)$'
+        regexp: '^([ \t]*-?kernel[./]yama[./]ptrace_scope[ \t]*=[ \t]*(?![ \t]|(1|2|3)[ \t]*$).*)$'
         replace: '# \1'
       loop: "{{ discovered_sysctl_kernel_yama_ptrace_scope.stdout_lines }}"
       notify: Reload sysctl

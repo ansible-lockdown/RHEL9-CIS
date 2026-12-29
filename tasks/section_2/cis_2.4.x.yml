@@ -14,9 +14,11 @@
     - NIST800-53R5_CM-6
     - NIST800-53R5_CM-7
     - NIST800-53R5_IA-5
-  ansible.builtin.service:
+  ansible.builtin.systemd_service:
     name: crond
     enabled: true
+    state: started
+    masked: false
 
 - name: "2.4.1.2 | PATCH | Ensure access to /etc/crontab is configured"
   when: rhel9cis_rule_2_4_1_2

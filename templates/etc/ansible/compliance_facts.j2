@@ -25,7 +25,7 @@ Level_2_workstation_tag_run = true
 {% endif %}
 
 [lockdown_audit_details]
-{% if run_audit %}
+{% if run_audit and (post_audit_results is defined or audit_only) %}
 # Audit run
 audit_run_date = {{ '%Y-%m-%d - %H:%M:%S' | ansible.builtin.strftime }}
 audit_file_local_location = {{ audit_log_dir }}

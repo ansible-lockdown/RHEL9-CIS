@@ -259,6 +259,16 @@
       loop: "{{ prelim_interactive_users | map(attribute='home') | list }}"
       register: discovered_interactive_homes
 
+    - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured | Set mode for users outside the UID range"
+      when:
+        - item.stat.isdir | default(false)
+        - item.stat.uid < prelim_min_int_uid | int or item.stat.uid > prelim_max_int_uid | int
+        - item.stat.pw_name | default('') in prelim_interactive_users | selectattr('home', 'equalto', item.item) | map(attribute='username') | list
+      ansible.builtin.file:
+        path: "{{ item.item }}"
+        mode: 'g-w,o-rwx'
+      loop: "{{ discovered_interactive_homes.results | default([]) }}"
+
     - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured | Set group ACL"
       when:
         - not system_is_container

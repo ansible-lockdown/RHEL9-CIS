@@ -48,7 +48,7 @@
     extra_opts: "{{ (audit_conf_source is contains('github')) | ternary('--strip-components=1', []) }}"
 
 - name: Pre Audit Setup | Check the audit binary is available
-  when: run_audit
+  when: run_audit or audit_only
   block:
     - name: Pre Audit Setup | Check for the audit binary
       ansible.builtin.stat:
@@ -62,7 +62,7 @@
         msg: "Audit has been selected: unable to find the audit binary at {{ audit_bin }}"
 
 - name: Pre Audit Setup | Copy ansible default vars values to test audit
-  when: run_audit
+  when: run_audit or audit_only
   tags:
     - syver_template
     - run_audit
